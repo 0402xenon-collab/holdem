@@ -1084,7 +1084,7 @@ body {
       <div class="chips-scroll cat-row" id="catChips">
         <button class="pill-select active" data-cat="all" type="button">전체 유형</button>
         <button class="pill-select" data-cat="preflop" type="button">프리플랍</button>
-        <button class="pill-select" data-cat="flop" type="button">플랍</button>
+        <button class="pill-select" data-cat="flop" type="button">플랍·턴·리버</button>
         <button class="pill-select" data-cat="sizing" type="button">벳사이징</button>
         <button class="pill-select" data-cat="icm" type="button">토너 ICM</button>
       </div>
@@ -1837,7 +1837,7 @@ body {
     };
   }
 
-  // --- Dynamic Flop Generator (real 5-card non-duplicate deal + hand/draw evaluator) ---
+  // --- Dynamic Postflop Generator (Flop 3 / Turn 4 / River 5 + hand/draw evaluator) ---
   let dynFlopCount = 0;
   function genDynamicFlop() {
     const game = filterSize === 'all' ? SIZES[Math.floor(Math.random() * SIZES.length)] : filterSize;
@@ -1846,7 +1846,13 @@ body {
     if (game === '헤즈업' && !validPos.includes(pos)) return null;
     const stack = filterStack === 'all' ? STACKS[Math.floor(Math.random() * STACKS.length)] : filterStack;
 
-    // Deal 5 distinct random cards (2 hole + 3 flop)
+    // Pick street: Flop (3 cards) ~40%, Turn (4 cards) ~30%, River (5 cards) ~30%
+    const stRoll = Math.random();
+    const street = stRoll < 0.40 ? 'flop' : (stRoll < 0.70 ? 'turn' : 'river');
+    const boardLen = street === 'flop' ? 3 : (street === 'turn' ? 4 : 5);
+    const streetKo = street === 'flop' ? '플랍' : (street === 'turn' ? '턴' : '리버');
+
+    // Deal 2 hole + boardLen distinct random cards
     const deck = [];
     RANKS.forEach(r => SUITS.forEach(s => deck.push(r + s.id)));
     for (let i = deck.length - 1; i > 0; i--) {
@@ -1854,7 +1860,7 @@ body {
       [deck[i], deck[j]] = [deck[j], deck[i]];
     }
     const c = [deck[0], deck[1]];
-    const board = [deck[2], deck[3], deck[4]];
+    const board = deck.slice(2, 2 + boardLen);
 
     const hRanks = c.map(x => RANK_VAL[x[0]]);
     const bRanks = board.map(x => RANK_VAL[x[0]]).sort((a, b) => b - a);
@@ -1867,85 +1873,125 @@ body {
     allRanks.forEach(v => rCounts[v] = (rCounts[v] || 0) + 1);
     const sCounts = {};
     allSuits.forEach(s => sCounts[s] = (sCounts[s] || 0) + 1);
+    const vals = Object.values(rCounts);
 
     const isPocket = hRanks[0] === hRanks[1];
-    const hasFlushDraw = Object.values(sCounts).some(n => n === 4) && (hSuits[0] === hSuits[1] || bSuits.filter(s => s === hSuits[0] || s === hSuits[1]).length >= 2);
+    const hasQuads = vals.some(n => n >= 4);
+    const tripsCount = vals.filter(n => n === 3).length;
+    const pairCount = vals.filter(n => n === 2).length;
+    const hasFullHouse = (tripsCount >= 2) || (tripsCount >= 1 && pairCount >= 1);
     const hasFlush = Object.values(sCounts).some(n => n >= 5);
-    const hasTripsOrBetter = Object.values(rCounts).some(n => n >= 3);
-    const pairCount = Object.values(rCounts).filter(n => n === 2).length;
+    const hasTripsOrBetter = tripsCount >= 1;
     const isTwoPair = pairCount >= 2;
     const hitsBoard = hRanks.some(r => bRanks.includes(r));
     const isTopPair = hitsBoard && hRanks.includes(bRanks[0]);
     const isOverpair = isPocket && hRanks[0] > bRanks[0];
 
-    // Check rough open-ended straight draw (4 unique ranks within span of 3)
+    // Straight & OESD check (incl. A-low wheel)
     const uniq = Array.from(new Set(allRanks)).sort((a, b) => a - b);
+    if (uniq.includes(14)) uniq.unshift(1);
+    let hasStraight = false;
     let hasOESD = false;
-    for (let i = 0; i <= uniq.length - 4; i++) {
-      if (uniq[i + 3] - uniq[i] === 3) { hasOESD = true; break; }
+    for (let i = 0; i <= uniq.length - 5; i++) {
+      if (uniq[i + 4] - uniq[i] === 4) { hasStraight = true; break; }
     }
+    if (!hasStraight && street !== 'river') {
+      for (let i = 0; i <= uniq.length - 4; i++) {
+        if (uniq[i + 3] - uniq[i] === 3) { hasOESD = true; break; }
+      }
+    }
+    const hasFlushDraw = street !== 'river' && !hasFlush
+      && Object.values(sCounts).some(n => n === 4)
+      && (hSuits[0] === hSuits[1] || bSuits.filter(s => s === hSuits[0] || s === hSuits[1]).length >= 2);
 
-    const isDry = (bRanks[0] - bRanks[2] >= 5) && new Set(bSuits).size >= 2;
-    const handDesc = hasFlush ? '플러시 완성!'
+    const isDry = (bRanks[0] - bRanks[bRanks.length - 1] >= 5) && new Set(bSuits).size >= Math.min(3, boardLen);
+    const handDesc = hasQuads ? '포카드 완성!'
+      : hasFullHouse ? '풀하우스 완성!'
+      : hasFlush ? '플러시 완성!'
+      : hasStraight ? '스트레이트 완성!'
       : hasTripsOrBetter ? '셋/트리플'
       : isTwoPair ? '투페어'
       : isOverpair ? '오버페어'
       : isTopPair ? '탑페어'
       : hasFlushDraw && hasOESD ? '콤보 드로우(플러시+양차)'
-      : hasFlushDraw ? '플러시 드로우 (9 outs)'
-      : hasOESD ? '양차 스트레이트 드로우 (8 outs)'
+      : hasFlushDraw ? (street === 'turn' ? '플러시 드로우 (리버 1장 ~18%)' : '플러시 드로우 (9 outs)')
+      : hasOESD ? (street === 'turn' ? '양차 드로우 (리버 1장 ~16%)' : '양차 스트레이트 드로우 (8 outs)')
       : hitsBoard ? '미들/바텀 페어'
-      : (isPocket ? '언더페어' : '노페어(에어)');
+      : (isPocket ? '언더페어' : (street === 'river' ? '노페어(쇼다운 불가)' : '노페어(에어)'));
 
+    const isMonster = hasQuads || hasFullHouse || hasFlush || hasStraight || hasTripsOrBetter || isTwoPair;
     const scenarioRoll = Math.random();
     let sit = '', ans = 'check', f = [0, 80, 0, 20], why = '';
 
-    if (pos === 'BB' && scenarioRoll < 0.45) {
-      // OOP facing no bet as caller
-      sit = `상대 프리플랍 오픈 · BB 콜 · 내 선액션 (${handDesc})`;
-      ans = 'check';
-      f = [0, hasFlush || hasTripsOrBetter ? 80 : 94, 0, hasFlush || hasTripsOrBetter ? 20 : 6];
-      why = `BB 콜러 입장에선 ${handDesc}라도 OOP 선액션은 거의 대부분 체크로 레인지를 지키고 상대 C-bet에 대응하는 게 정석이에요.`;
-    } else if (scenarioRoll < 0.72) {
-      // Facing a 1/2-pot C-bet
-      const betLabel = Math.random() < 0.5 ? '1/3팟' : '2/3팟';
-      sit = `상대가 플랍 ${betLabel} 베팅 (${handDesc})`;
-      if (hasFlush || hasTripsOrBetter || isTwoPair) {
-        ans = 'raise';
-        f = [0, 0, 35, 65];
-        why = `${handDesc} 같은 매우 강한 핸드는 ${betLabel} 베팅에 레이즈(체크-레이즈)로 팟을 키우는 밸류 플레이가 유리해요.`;
-      } else if (isOverpair || isTopPair || hasFlushDraw || hasOESD) {
-        ans = 'call';
-        f = [0, 0, 76, 24];
-        why = `${handDesc}는 ${betLabel} 베팅 대비 충분한 승률/드로우 에퀴티가 있어 콜(일부 레이즈)이 +EV예요.`;
-      } else if (hitsBoard && betLabel === '1/3팟') {
-        ans = 'call';
-        f = [22, 0, 72, 6];
-        why = `작은 ${betLabel} 베팅에는 미들/바텀 페어라도 팟오즈가 좋아 한 번 콜로 버틸 수 있어요.`;
-      } else {
-        ans = 'fold';
-        f = [84, 0, 14, 2];
-        why = `${handDesc}는 ${betLabel} 베팅 상대로 역배당 부담이 크고 개선 확률도 낮아 깔끔하게 폴드해요.`;
-      }
-    } else {
-      // Checking back vs C-betting when checked to
-      sit = `상대 체크 · 내 액션 (${handDesc})`;
-      if (hasFlush || hasTripsOrBetter || isTwoPair || isOverpair || isTopPair) {
+    if (pos === 'BB' && scenarioRoll < 0.40) {
+      sit = `[${streetKo}] 상대 체크/대기 · BB 선액션 (${handDesc})`;
+      if (street === 'river' && isMonster) {
         ans = 'raise';
         f = [0, 22, 0, 78];
-        why = `${handDesc}는 밸류 베팅으로 약한 페어·드로우에게서 칩을 뽑아내기 좋은 상황이에요.`;
-      } else if (hasFlushDraw || hasOESD) {
-        ans = 'raise';
-        f = [0, 34, 0, 66];
-        why = `${handDesc}는 세미블러프 베팅으로 폴드 에퀴티와 에퀴티를 함께 챙기기 좋아요.`;
-      } else if (isDry && !hitsBoard) {
-        ans = 'raise';
-        f = [0, 42, 0, 58];
-        why = '드라이한 보드에서 에어 핸드는 작은 사이즈(1/3팟) C-bet으로 폴드를 유도하기 유리해요.';
+        why = `리버에서 ${handDesc}는 체크하기보다 밸류 베팅으로 상대 원페어·블러프캐처에게서 칩을 받아 내야 해요.`;
       } else {
         ans = 'check';
-        f = [0, 76, 0, 24];
-        why = `연결/웨트 보드에서 ${handDesc}는 무리하게 베팅하기보다 체크 백으로 턴을 공짜로 보는 게 효율적이에요.`;
+        f = [0, isMonster ? 78 : 92, 0, isMonster ? 22 : 8];
+        why = `${streetKo}에서 BB OOP 선액션은 ${handDesc}라도 체크로 레인지를 보호하고 상대 베팅에 대응하는 빈도가 높아요.`;
+      }
+    } else if (scenarioRoll < 0.74) {
+      const betLabel = street === 'river'
+        ? (Math.random() < 0.5 ? '2/3팟' : '1/2팟')
+        : (Math.random() < 0.5 ? '1/3팟' : '2/3팟');
+      sit = `[${streetKo}] 상대가 ${betLabel} 베팅 (${handDesc})`;
+      if (isMonster) {
+        ans = 'raise';
+        f = [0, 0, 32, 68];
+        why = `${streetKo}의 ${handDesc}는 매우 강한 핸드라 ${betLabel} 베팅에 레이즈로 밸류를 극대화하는 게 좋아요.`;
+      } else if (isOverpair || isTopPair) {
+        ans = 'call';
+        f = [0, 0, 80, 20];
+        why = `${streetKo}에서 ${handDesc}는 상대 블러프와 약한 밸류를 모두 이기는 좋은 블러프캐처라 콜이 정석이에요.`;
+      } else if (street !== 'river' && (hasFlushDraw || hasOESD)) {
+        if (street === 'turn' && betLabel === '2/3팟' && !(hasFlushDraw && hasOESD)) {
+          ans = 'fold';
+          f = [58, 0, 34, 8];
+          why = `턴에선 리버 1장뿐이라 ${handDesc} 확률이 낮아요. 2/3팟(필요 승률 ~29%)엔 임플라이드 오즈가 부족하면 폴드도 고려해야 해요.`;
+        } else {
+          ans = 'call';
+          f = [0, 0, 76, 24];
+          why = `${handDesc}는 ${betLabel} 베팅 대비 충분한 에퀴티가 있어 콜(일부 세미블러프 레이즈)이 유리해요.`;
+        }
+      } else if (hitsBoard && betLabel === '1/3팟' && street !== 'river') {
+        ans = 'call';
+        f = [22, 0, 72, 6];
+        why = `작은 ${betLabel} 베팅에는 미들/바텀 페어도 팟오즈가 좋아 한 번 콜로 이어 갈 수 있어요.`;
+      } else {
+        ans = 'fold';
+        f = [street === 'river' ? 88 : 82, 0, street === 'river' ? 10 : 15, 3];
+        why = street === 'river'
+          ? `리버에선 추가 카드가 없어요. ${handDesc}는 상대 ${betLabel} 베팅 상대로 이기는 핸드가 거의 없어 깔끔하게 폴드해요.`
+          : `${handDesc}는 ${betLabel} 베팅 상대로 역배당 부담이 크고 개선 확률도 낮아 폴드가 손실을 줄여 줘요.`;
+      }
+    } else {
+      sit = `[${streetKo}] 상대 체크 · 내 액션 (${handDesc})`;
+      if (isMonster || isOverpair || isTopPair) {
+        ans = 'raise';
+        f = [0, 20, 0, 80];
+        why = `${streetKo}에서 ${handDesc}는 밸류 베팅으로 약한 페어·드로우에게서 칩을 뽑아내기 좋은 타이밍이에요.`;
+      } else if (street !== 'river' && (hasFlushDraw || hasOESD)) {
+        ans = 'raise';
+        f = [0, 34, 0, 66];
+        why = `${streetKo}의 ${handDesc}는 세미블러프 베팅으로 폴드 에퀴티와 에퀴티를 함께 챙기기 좋아요.`;
+      } else if (street === 'river' && (hitsBoard || isPocket)) {
+        ans = 'check';
+        f = [0, 84, 0, 16];
+        why = `리버에서 ${handDesc}는 베팅해도 나보다 좋은 핸드만 콜하고 약한 핸드는 폴드해요. 체크 백으로 쇼다운 밸류를 챙겨요!`;
+      } else if (street !== 'river' && isDry && !hitsBoard) {
+        ans = 'raise';
+        f = [0, 42, 0, 58];
+        why = `드라이한 ${streetKo} 보드에서 에어 핸드는 작은 사이즈(1/3팟) 베팅으로 폴드를 유도하기 유리해요.`;
+      } else {
+        ans = 'check';
+        f = [0, 78, 0, 22];
+        why = street === 'river'
+          ? `리버 노페어는 가끔 블러프를 섞기도 하지만, 상대 레인지가 강하면 체크 백(기브업)이 무난해요.`
+          : `연결/웨트 보드에서 ${handDesc}는 체크 백으로 다음 카드를 공짜로 보는 게 효율적이에요.`;
       }
     }
 
@@ -2776,7 +2822,7 @@ body {
       sub: '홀덤랩', acc: '정답률', streak: '연속',
       nav: ['퀴즈','기록장','오즈·족보','대회·펍'],
       qAll: '전체 퀴즈', qWrong: '오답 복기', next: '다음 핸드 ↻',
-      cats: ['전체 유형','프리플랍','플랍','벳사이징','토너 ICM'],
+      cats: ['전체 유형','프리플랍','플랍·턴·리버','벳사이징','토너 ICM'],
       fPos: '포지션', fStack: '유효 스택', fSize: '테이블 인원', all: '전체',
       acts: ['폴드','체크','콜','레이즈'],
       sizeActs: ['체크','1/3 팟','2/3 팟','오버벳'],
@@ -2794,7 +2840,7 @@ body {
       sub: 'Trainer', acc: 'Acc', streak: 'Streak',
       nav: ['Quiz','Journal','Odds·Hand','Events'],
       qAll: 'All Quiz', qWrong: 'Review', next: 'Next ↻',
-      cats: ['All','Preflop','Flop','Bet Size','ICM'],
+      cats: ['All','Preflop','Flop·Turn·River','Bet Size','ICM'],
       fPos: 'Position', fStack: 'Stack', fSize: 'Table', all: 'All',
       acts: ['Fold','Check','Call','Raise'],
       sizeActs: ['Check','1/3 Pot','2/3 Pot','Overbet'],
@@ -2812,7 +2858,7 @@ body {
       sub: '德州實驗室', acc: '勝率', streak: '連勝',
       nav: ['測驗','紀錄','賠率·牌型','賽事'],
       qAll: '全部題庫', qWrong: '錯題複習', next: '下一手 ↻',
-      cats: ['全部','翻前','翻牌','下注尺度','ICM'],
+      cats: ['全部','翻前','翻/轉/河牌','下注尺度','ICM'],
       fPos: '位置', fStack: '有效籌碼', fSize: '桌數', all: '全部',
       acts: ['棄牌','過牌','跟注','加注'],
       sizeActs: ['過牌','1/3 底池','2/3 底池','超池'],
@@ -2830,7 +2876,7 @@ body {
       sub: '德州实验室', acc: '胜率', streak: '连胜',
       nav: ['测验','记录','赔率·牌型','赛事'],
       qAll: '全部题库', qWrong: '错题复习', next: '下一手 ↻',
-      cats: ['全部','翻前','翻牌','下注尺度','ICM'],
+      cats: ['全部','翻前','翻/转/河牌','下注尺度','ICM'],
       fPos: '位置', fStack: '有效筹码', fSize: '人数', all: '全部',
       acts: ['弃牌','过牌','跟注','加注'],
       sizeActs: ['过牌','1/3 底池','2/3 底池','超池'],
@@ -2848,7 +2894,7 @@ body {
       sub: 'ホールデムラボ', acc: '正解率', streak: '連続',
       nav: ['クイズ','記録','オッズ·役','大会'],
       qAll: '全クイズ', qWrong: '復習', next: '次の手 ↻',
-      cats: ['すべて','プリフロ','フロップ','ベット額','ICM'],
+      cats: ['すべて','プリフロ','フロ/タン/リバ','ベット額','ICM'],
       fPos: 'ポジション', fStack: 'スタック', fSize: '人数', all: 'すべて',
       acts: ['フォールド','チェック','コール','レイズ'],
       sizeActs: ['チェック','1/3 ポット','2/3 ポット','オーバー'],
@@ -2866,7 +2912,7 @@ body {
       sub: 'Hold\'em Lab', acc: 'Tỷ lệ', streak: 'Chuỗi',
       nav: ['Quiz','Nhật ký','Odds·Bài','Giải đấu'],
       qAll: 'Tất cả', qWrong: 'Ôn sai', next: 'Ván sau ↻',
-      cats: ['Tất cả','Preflop','Flop','Cỡ bet','ICM'],
+      cats: ['Tất cả','Preflop','Flop·Turn·River','Cỡ bet','ICM'],
       fPos: 'Vị trí', fStack: 'Stack', fSize: 'Số người', all: 'Tất cả',
       acts: ['Bỏ bài','Xem','Theo','Tố'],
       sizeActs: ['Xem','1/3 Pot','2/3 Pot','Overbet'],
