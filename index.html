@@ -379,7 +379,7 @@ body {
 
 .filter-bar {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
   margin-bottom: 8px;
 }
@@ -1121,6 +1121,15 @@ body {
             <option value="헤즈업">헤즈업</option>
           </select>
         </div>
+        <div class="filter-group">
+          <label class="filter-label" for="fStreet">보드 스트리트</label>
+          <select class="select-ctrl" id="fStreet">
+            <option value="all">전체 (랜덤)</option>
+            <option value="flop">플랍 (3장)</option>
+            <option value="turn">턴 (4장)</option>
+            <option value="river">리버 (5장)</option>
+          </select>
+        </div>
       </div>
 
       <div class="filter-meta">
@@ -1846,9 +1855,11 @@ body {
     if (game === '헤즈업' && !validPos.includes(pos)) return null;
     const stack = filterStack === 'all' ? STACKS[Math.floor(Math.random() * STACKS.length)] : filterStack;
 
-    // Pick street: Flop (3 cards) ~40%, Turn (4 cards) ~30%, River (5 cards) ~30%
+    // Pick street: respect filterStreet when set, else Flop 40% / Turn 30% / River 30%
     const stRoll = Math.random();
-    const street = stRoll < 0.40 ? 'flop' : (stRoll < 0.70 ? 'turn' : 'river');
+    const street = filterStreet !== 'all'
+      ? filterStreet
+      : (stRoll < 0.40 ? 'flop' : (stRoll < 0.70 ? 'turn' : 'river'));
     const boardLen = street === 'flop' ? 3 : (street === 'turn' ? 4 : 5);
     const streetKo = street === 'flop' ? '플랍' : (street === 'turn' ? '턴' : '리버');
 
@@ -2050,6 +2061,7 @@ body {
   let filterPos = 'all';
   let filterStack = 'all';
   let filterSize = 'all';
+  let filterStreet = 'all';
   let currentSpot = null;
   let spotAnswered = false;
   let lastSpotId = null;
@@ -2197,6 +2209,8 @@ body {
     filterPos = 'all';
     filterStack = 'all';
     filterSize = 'all';
+    filterStreet = 'all';
+    $('fStreet').value = 'all';
     $('fPos').value = 'all';
     $('fStack').value = 'all';
     $('fSize').value = 'all';
@@ -2221,7 +2235,7 @@ body {
           renderCurrentSpot();
           return;
         }
-      } else if (filterCat === 'flop' || (filterCat === 'all' && Math.random() < 0.65)) {
+      } else if (filterStreet !== 'all' || filterCat === 'flop' || (filterCat === 'all' && Math.random() < 0.65)) {
         const dfSpot = genDynamicFlop();
         if (dfSpot) {
           currentSpot = dfSpot;
@@ -2422,6 +2436,14 @@ body {
   $('fPos').addEventListener('change', e => { filterPos = e.target.value; pickNextSpot(); });
   $('fStack').addEventListener('change', e => { filterStack = e.target.value; pickNextSpot(); });
   $('fSize').addEventListener('change', e => { filterSize = e.target.value; syncPosOptionsForSize(); pickNextSpot(); });
+  $('fStreet').addEventListener('change', e => {
+    filterStreet = e.target.value;
+    if (filterStreet !== 'all' && filterCat === 'preflop') {
+      filterCat = 'flop';
+      document.querySelectorAll('#catChips .pill-select').forEach(b => b.classList.toggle('active', b.dataset.cat === 'flop'));
+    }
+    pickNextSpot();
+  });
   $('btnResetFilters').addEventListener('click', resetFilters);
   $('btnEmptyReset').addEventListener('click', resetFilters);
 
