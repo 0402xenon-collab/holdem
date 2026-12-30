@@ -1,0 +1,2873 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0e4a38">
+<link rel="manifest" href="manifest.json">
+<title>홀덤랩</title>
+<style>
+/*
+ * Visual concept (own-look):
+ * Three things this could be:
+ *   1. An emerald wool-felt poker table under a warm overhead lamp, ivory cards, brass chips
+ *   2. A sleek black leather dealer's case with anodized aluminum rails
+ *   3. A tournament clock LED scoreboard hanging above a hall
+ * Chosen: #1 Emerald felt poker table — tactile, unmistakable Texas Hold'em identity,
+ * high-contrast ivory playing cards (#fdfaf2) and brass/gold accents (#e0b354)
+ * resting on deep table baize (#0e4a38) framed by a dark walnut/rail tone (#082b20).
+ * Dark mode dims the overhead lamp (#0a3326 felt, #061f17 rail).
+ */
+
+:root {
+  --felt: #0e4a38;
+  --felt-center: #145e47;
+  --felt-deep: #093527;
+  --rail: #08261d;
+  --panel: rgba(7, 36, 27, 0.72);
+  --panel-solid: #0b3a2c;
+  --panel-border: rgba(236, 215, 166, 0.22);
+  --ink: #f7f4ec;
+  --ink-muted: #bdd0c8;
+  --gold: #e0b354;
+  --gold-ink: #1b1404;
+  --card-bg: #fdfaf2;
+  --card-border: #d8d1bf;
+  --card-red: #c62839;
+  --card-black: #181c20;
+  --fold: #385850;
+  --fold-ink: #eef5f2;
+  --check: #2a7b5f;
+  --check-ink: #f2fff9;
+  --call: #1f6fa8;
+  --call-ink: #f4faff;
+  --raise: #b8323e;
+  --raise-ink: #fff6f7;
+  --good: #34c27c;
+  --good-bg: rgba(52, 194, 124, 0.16);
+  --bad: #f06565;
+  --bad-bg: rgba(240, 101, 101, 0.16);
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+  --radius: 16px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --felt: #0a3528;
+    --felt-center: #104937;
+    --felt-deep: #06241b;
+    --rail: #041912;
+    --panel: rgba(5, 25, 19, 0.78);
+    --panel-solid: #082a20;
+    --panel-border: rgba(224, 179, 84, 0.22);
+  }
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: radial-gradient(circle at 50% 18%, var(--felt-center) 0%, var(--felt) 52%, var(--felt-deep) 100%);
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+  line-height: 1.45;
+  overflow-x: hidden;
+}
+
+body {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: calc(88px + env(safe-area-inset-bottom));
+}
+
+.app {
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 14px 16px 24px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.brand-name {
+  font-family: 'Barlow Condensed', 'Pretendard', sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+  line-height: 1;
+}
+
+.brand-sub {
+  font-size: 13px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.score-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.lang-sel {
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  color: var(--gold);
+  font-family: 'JetBrains Mono', 'Pretendard', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 10px;
+  min-height: 30px;
+  cursor: pointer;
+}
+.lang-sel option { background: #0b3a2c; color: #f7f4ec; }
+
+.stat-chip {
+  font-family: 'JetBrains Mono', 'Pretendard', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+
+.stat-chip strong { color: var(--gold); }
+
+/* Bottom nav */
+.nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  background: rgba(6, 28, 21, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid var(--panel-border);
+}
+
+.nav-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  min-height: 48px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.nav-btn:active { transform: scale(0.96); }
+.nav-btn.active {
+  color: var(--gold);
+  background: rgba(224, 179, 84, 0.14);
+  border-color: rgba(224, 179, 84, 0.35);
+}
+
+.nav-badge {
+  display: inline-block;
+  margin-left: 3px;
+  padding: 0 5px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--gold-ink);
+  vertical-align: middle;
+}
+
+.nav-sym { font-size: 17px; line-height: 1; }
+
+.view { display: none; }
+.view.active { display: block; }
+
+.surface {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+
+.section-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.seg {
+  display: inline-flex;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.seg-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 11px;
+  min-height: 36px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.seg-btn.active {
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+
+.chips-scroll {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  min-width: 0;
+}
+.chips-scroll::-webkit-scrollbar { display: none; }
+
+.cat-row {
+  margin-bottom: 10px;
+}
+
+.pill-select {
+  appearance: none;
+  border: 1px solid var(--panel-border);
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--ink);
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.pill-select.active {
+  background: var(--gold);
+  color: var(--gold-ink);
+  border-color: var(--gold);
+}
+
+.filter-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.filter-group { min-width: 0; }
+.filter-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin: 0 0 4px 2px;
+}
+
+.select-ctrl {
+  width: 100%;
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: rgba(0, 0, 0, 0.28);
+  background-image: linear-gradient(45deg, transparent 50%, var(--gold) 50%), linear-gradient(135deg, var(--gold) 50%, transparent 50%);
+  background-position: calc(100% - 14px) calc(50% - 2px), calc(100% - 9px) calc(50% - 2px);
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  color: var(--ink);
+  font-family: 'JetBrains Mono', 'Pretendard', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 0 24px 0 10px;
+  cursor: pointer;
+}
+.select-ctrl:focus { outline: none; border-color: var(--gold); }
+.select-ctrl option { background: #0b3a2c; color: #f7f4ec; }
+
+.filter-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+/* Playing Cards Stage */
+.cards-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px 10px;
+  margin: 6px 0 12px;
+  background: radial-gradient(ellipse at center, rgba(255,255,255,0.06) 0%, rgba(0,0,0,0.16) 100%);
+  border: 1px dashed rgba(236, 215, 166, 0.28);
+  border-radius: 18px;
+}
+
+.stage-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.stage-caption {
+  font-family: 'JetBrains Mono', 'Pretendard', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  letter-spacing: 0.04em;
+}
+
+.card-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.playing-card {
+  width: 72px;
+  height: 104px;
+  background: var(--card-bg);
+  border: 2px solid var(--card-border);
+  border-radius: 11px;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.36);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 6px 8px;
+  font-family: 'Barlow Condensed', 'Pretendard', sans-serif;
+  user-select: none;
+}
+
+.playing-card.board {
+  width: 56px;
+  height: 82px;
+  padding: 5px 6px;
+  border-radius: 9px;
+}
+
+.playing-card.sm {
+  width: 38px;
+  height: 52px;
+  padding: 3px 4px;
+  border-radius: 6px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  border-width: 1px;
+}
+
+.playing-card.red { color: var(--card-red); }
+.playing-card.black { color: var(--card-black); }
+
+.playing-card .corner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 0.95;
+  font-weight: 800;
+  font-size: 23px;
+}
+.playing-card.board .corner { font-size: 19px; }
+.playing-card.sm .corner { font-size: 13px; }
+
+.playing-card .corner-suit { font-size: 14px; line-height: 1; }
+.playing-card.board .corner-suit { font-size: 12px; }
+.playing-card.sm .corner-suit { font-size: 10px; }
+
+.playing-card .center-suit {
+  align-self: center;
+  font-size: 34px;
+  line-height: 1;
+  margin-top: -10px;
+  margin-bottom: -6px;
+}
+.playing-card.board .center-suit { font-size: 26px; margin-top: -8px; margin-bottom: -4px; }
+.playing-card.sm .center-suit { font-size: 18px; margin: -4px 0 0; }
+
+/* Spot metadata strip */
+.spot-meta {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.meta-cell {
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 7px 8px;
+  text-align: center;
+}
+
+.meta-label { font-size: 11px; color: var(--ink-muted); display: block; }
+.meta-val {
+  font-family: 'JetBrains Mono', 'Pretendard', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-top: 2px;
+  display: block;
+}
+
+.cat-tag {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(224, 179, 84, 0.18);
+  color: var(--gold);
+  border: 1px solid rgba(224, 179, 84, 0.35);
+  margin-bottom: 6px;
+}
+
+.spot-situation {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: center;
+  margin: 0 0 12px;
+}
+
+.icm-note {
+  font-size: 12px;
+  color: #ffe3a3;
+  text-align: center;
+  background: rgba(224, 179, 84, 0.12);
+  border: 1px solid rgba(224, 179, 84, 0.28);
+  border-radius: 9px;
+  padding: 6px 10px;
+  margin: -4px 0 12px;
+}
+
+/* 4-action grid (2x2 on phone for roomy thumb targets) */
+.action-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+}
+
+@media (min-width: 600px) {
+  .action-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+.act-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 13px;
+  min-height: 52px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
+  transition: transform 0.08s ease, opacity 0.15s ease;
+}
+
+.act-btn small {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  opacity: 0.88;
+  font-weight: 600;
+}
+
+.act-btn:active:not(:disabled) { transform: scale(0.95); }
+.act-btn:disabled { cursor: default; opacity: 0.42; }
+.act-btn.chosen { opacity: 1; box-shadow: 0 0 0 3px var(--gold); }
+
+.act-fold { background: var(--fold); color: var(--fold-ink); }
+.act-check { background: var(--check); color: var(--check-ink); }
+.act-call { background: var(--call); color: var(--call-ink); }
+.act-raise { background: var(--raise); color: var(--raise-ink); }
+
+/* Feedback box */
+.feedback {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--panel-border);
+  background: rgba(0, 0, 0, 0.28);
+  display: none;
+}
+.feedback.show { display: block; }
+.feedback.ok { background: var(--good-bg); border-color: rgba(52, 194, 124, 0.55); }
+.feedback.wrong { background: var(--bad-bg); border-color: rgba(240, 101, 101, 0.55); }
+
+.fb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.fb-verdict { font-size: 16px; font-weight: 800; }
+.feedback.ok .fb-verdict { color: #7af0b3; }
+.feedback.wrong .fb-verdict { color: #ff9c9c; }
+.fb-tag { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--gold); }
+.fb-reason { font-size: 14px; color: var(--ink); margin: 0 0 12px; }
+
+.freq-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+  margin-bottom: 6px;
+}
+
+.freq-legend {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--ink-muted);
+  margin-bottom: 12px;
+}
+
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--panel-border);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink);
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+}
+.btn:active { transform: scale(0.97); }
+.btn-gold { background: var(--gold); color: var(--gold-ink); border-color: var(--gold); }
+.btn-full { width: 100%; }
+.btn-danger { background: rgba(240, 101, 101, 0.18); color: #ffb0b0; border-color: rgba(240, 101, 101, 0.4); }
+
+/* Journal */
+.hand-form { display: grid; gap: 12px; }
+.field-label { display: block; font-size: 12px; font-weight: 600; color: var(--ink-muted); margin-bottom: 6px; }
+.picked-cards { display: flex; align-items: center; gap: 10px; }
+
+.slot-btn {
+  appearance: none;
+  width: 66px;
+  height: 92px;
+  border-radius: 10px;
+  border: 2px dashed rgba(224, 179, 84, 0.45);
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--gold);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.slot-btn.filled { border: none; background: transparent; }
+.slot-btn.active { box-shadow: 0 0 0 3px var(--gold); }
+
+.picker-box {
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 10px;
+  display: none;
+}
+.picker-box.show { display: block; }
+.picker-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 8px; }
+.suit-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+
+.chip-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink);
+  min-height: 40px;
+  border-radius: 9px;
+  font-family: 'Barlow Condensed', 'Pretendard', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.chip-btn.active { background: var(--gold); color: var(--gold-ink); border-color: var(--gold); }
+.chip-btn.suit-red { color: #ff8e99; }
+.chip-btn.suit-red.active { color: var(--card-red); background: var(--card-bg); border-color: var(--gold); }
+
+.input, .textarea {
+  width: 100%;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--panel-border);
+  border-radius: 11px;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 15px;
+  padding: 11px 12px;
+}
+.input:focus, .textarea:focus { outline: none; border-color: var(--gold); }
+.textarea { min-height: 68px; resize: vertical; }
+
+.hand-list { display: grid; gap: 10px; margin-top: 14px; }
+.hand-item {
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: start;
+}
+.hand-pair { display: flex; gap: 4px; }
+.hand-body { min-width: 0; }
+.hand-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.hand-title { font-size: 14px; font-weight: 700; color: var(--ink); }
+.hand-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); color: var(--ink); }
+.hand-badge.win { background: var(--good-bg); color: #7af0b3; }
+.hand-badge.lose, .hand-badge.wrong { background: var(--bad-bg); color: #ff9c9c; }
+.hand-badge.review { background: rgba(224, 179, 84, 0.2); color: var(--gold); }
+.hand-memo { font-size: 13px; color: var(--ink-muted); margin: 5px 0 8px; white-space: pre-wrap; word-break: break-word; }
+.hand-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-muted); }
+
+.text-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 8px;
+  min-height: 32px;
+  cursor: pointer;
+}
+.text-btn.danger { color: #ff9c9c; }
+
+/* Calc */
+.calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.preset-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px; min-width: 0; }
+.result-board { background: rgba(0, 0, 0, 0.28); border: 1px solid var(--panel-border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+.result-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.num-card { text-align: center; padding: 10px 8px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); }
+.num-label { font-size: 12px; color: var(--ink-muted); display: block; }
+.num-big { font-family: 'JetBrains Mono', monospace; font-size: 28px; font-weight: 700; color: var(--ink); display: block; margin-top: 2px; }
+.num-sub { font-size: 11px; color: var(--ink-muted); display: block; margin-top: 2px; }
+
+.eq-track { position: relative; height: 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; margin: 8px 0 6px; }
+.eq-fill { height: 100%; border-radius: 999px; background: var(--good); transition: width 0.2s ease, background 0.2s ease; }
+.eq-marker { position: absolute; top: -2px; bottom: -2px; width: 3px; background: var(--gold); box-shadow: 0 0 8px rgba(0, 0, 0, 0.8); }
+
+.ev-banner { border-radius: 12px; padding: 12px; font-size: 14px; font-weight: 700; text-align: center; margin-top: 10px; }
+.ev-banner.good { background: var(--good-bg); border: 1px solid rgba(52, 194, 124, 0.55); color: #8df5be; }
+.ev-banner.bad { background: var(--bad-bg); border: 1px solid rgba(240, 101, 101, 0.55); color: #ffaeae; }
+
+.empty-state { text-align: center; padding: 26px 14px; color: var(--ink-muted); font-size: 14px; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(82px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(16px);
+  background: #101d18;
+  color: var(--gold);
+  border: 1px solid var(--gold);
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 60;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.modal-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.62); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 80; }
+.modal-bg.show { display: flex; }
+.modal-box { width: 100%; max-width: 340px; background: var(--panel-solid); border: 1px solid var(--panel-border); border-radius: 18px; padding: 20px; box-shadow: var(--shadow); }
+.modal-title { font-size: 16px; font-weight: 800; margin: 0 0 8px; }
+.modal-text { font-size: 14px; color: var(--ink-muted); margin: 0 0 16px; }
+.prompt-foot { margin-top: 16px; text-align: center; }
+.prompt-link { color: var(--gold); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Events, News & Pub Status */
+.event-list {
+  display: grid;
+  gap: 10px;
+}
+
+.event-card {
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  padding: 13px;
+}
+
+.event-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  flex-wrap: wrap;
+}
+
+.event-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.status-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.status-pill.live { background: var(--good-bg); color: #7af0b3; border: 1px solid rgba(52, 194, 124, 0.45); }
+.status-pill.upcoming { background: rgba(224, 179, 84, 0.16); color: var(--gold); border: 1px solid rgba(224, 179, 84, 0.35); }
+.status-pill.news { background: rgba(31, 111, 168, 0.26); color: #9ad2ff; border: 1px solid rgba(31, 111, 168, 0.5); }
+
+.event-meta {
+  font-family: 'JetBrains Mono', 'Pretendard', monospace;
+  font-size: 12px;
+  color: var(--ink-muted);
+  margin: 0 0 6px;
+}
+
+.event-desc {
+  font-size: 13px;
+  color: var(--ink);
+  margin: 0;
+}
+
+.event-link {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pub-card {
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  padding: 13px;
+}
+
+.pub-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.pub-name { font-size: 15px; font-weight: 800; color: var(--ink); }
+.pub-sub { font-size: 12px; color: var(--ink-muted); margin: 0 0 10px; }
+
+.crowd-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.crowd-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink-muted);
+  min-height: 40px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.crowd-btn:active { transform: scale(0.95); }
+.crowd-btn.active.free { background: var(--good-bg); color: #8df5be; border-color: rgba(52, 194, 124, 0.65); }
+.crowd-btn.active.mid { background: rgba(224, 179, 84, 0.22); color: var(--gold); border-color: var(--gold); }
+.crowd-btn.active.full { background: var(--bad-bg); color: #ffaeae; border-color: rgba(240, 101, 101, 0.65); }
+.crowd-btn.active.closed { background: rgba(255, 255, 255, 0.16); color: #e2e8e5; border-color: rgba(255, 255, 255, 0.45); }
+
+.pub-foot {
+  margin-top: 8px;
+  font-family: 'JetBrains Mono', 'Pretendard', monospace;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.rank-list {
+  display: grid;
+  gap: 9px;
+}
+
+.rank-card {
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid var(--panel-border);
+  border-radius: 13px;
+  padding: 11px 12px;
+}
+
+.rank-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.rank-num {
+  font-family: 'Barlow Condensed', monospace;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--gold);
+  margin-right: 6px;
+}
+
+.rank-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.rank-en {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 12px;
+  color: var(--ink-muted);
+  letter-spacing: 0.04em;
+}
+
+.rank-cards {
+  display: flex;
+  gap: 4px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  margin-bottom: 6px;
+}
+
+.rank-desc {
+  font-size: 12px;
+  color: var(--ink-muted);
+  margin: 0;
+}
+
+.note-box {
+  font-size: 12px;
+  color: var(--ink-muted);
+  background: rgba(224, 179, 84, 0.09);
+  border: 1px solid rgba(224, 179, 84, 0.25);
+  border-radius: 10px;
+  padding: 9px 11px;
+  margin-bottom: 12px;
+}
+
+@media (min-width: 780px) {
+  body { padding-bottom: 32px; }
+  .nav { position: static; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 5px; margin-bottom: 16px; backdrop-filter: none; }
+  .nav-btn { flex-direction: row; gap: 8px; min-height: 44px; font-size: 14px; }
+  .toast { bottom: 24px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-name">HOLD'EM LAB</span>
+      <span class="brand-sub">홀덤랩</span>
+    </div>
+    <div class="score-pills">
+      <select class="lang-sel" id="langSel" aria-label="Language">
+        <option value="ko">KO</option>
+        <option value="en">EN</option>
+        <option value="zh-TW">繁體</option>
+        <option value="zh-CN">简体</option>
+        <option value="ja">JA</option>
+        <option value="vi">VI</option>
+      </select>
+      <span class="stat-chip"><span id="lblAcc">정답률</span> <strong id="statAcc">-</strong></span>
+      <span class="stat-chip"><span id="lblStreak">연속</span> <strong id="statStreak">0</strong></span>
+    </div>
+  </header>
+
+  <nav class="nav" role="tablist">
+    <button class="nav-btn active" data-tab="quiz" role="tab" aria-selected="true">
+      <span class="nav-sym">♠</span>
+      <span>퀴즈</span>
+    </button>
+    <button class="nav-btn" data-tab="journal" role="tab" aria-selected="false">
+      <span class="nav-sym">▤</span>
+      <span>기록장<span class="nav-badge" id="journalBadge" style="display:none">0</span></span>
+    </button>
+    <button class="nav-btn" data-tab="calc" role="tab" aria-selected="false">
+      <span class="nav-sym">％</span>
+      <span>오즈·족보</span>
+    </button>
+    <button class="nav-btn" data-tab="news" role="tab" aria-selected="false">
+      <span class="nav-sym">★</span>
+      <span>대회·펍</span>
+    </button>
+  </nav>
+
+  <!-- 1. QUIZ VIEW -->
+  <section id="view-quiz" class="view active">
+    <div class="surface">
+      <div class="section-row">
+        <div class="seg">
+          <button class="seg-btn active" data-qmode="all">전체 퀴즈</button>
+          <button class="seg-btn" data-qmode="wrong">오답 복기 (<span id="wrongCount">0</span>)</button>
+        </div>
+        <button class="text-btn" id="btnNextSpot" type="button">다음 핸드 ↻</button>
+      </div>
+
+      <div class="chips-scroll cat-row" id="catChips">
+        <button class="pill-select active" data-cat="all" type="button">전체 유형</button>
+        <button class="pill-select" data-cat="preflop" type="button">프리플랍</button>
+        <button class="pill-select" data-cat="flop" type="button">플랍</button>
+        <button class="pill-select" data-cat="sizing" type="button">벳사이징</button>
+        <button class="pill-select" data-cat="icm" type="button">토너 ICM</button>
+      </div>
+
+      <div class="filter-bar">
+        <div class="filter-group">
+          <label class="filter-label" for="fPos">포지션</label>
+          <select class="select-ctrl" id="fPos">
+            <option value="all">전체</option>
+            <option value="UTG">UTG</option>
+            <option value="HJ">HJ</option>
+            <option value="CO">CO</option>
+            <option value="BTN">BTN</option>
+            <option value="SB">SB</option>
+            <option value="BB">BB</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label" for="fStack">유효 스택</label>
+          <select class="select-ctrl" id="fStack">
+            <option value="all">전체</option>
+            <option value="100BB">100BB</option>
+            <option value="50BB">50BB</option>
+            <option value="30BB">30BB</option>
+            <option value="15BB">15BB</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label" for="fSize">테이블 인원</label>
+          <select class="select-ctrl" id="fSize">
+            <option value="all">전체</option>
+            <option value="6-Max">6-Max</option>
+            <option value="9-Max">9-Max</option>
+            <option value="헤즈업">헤즈업</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-meta">
+        <span id="matchMeta">169개 전 핸드 · 중복 없이 랜덤 출제</span>
+        <button class="text-btn" id="btnResetFilters" type="button" style="display:none;padding:2px 6px;min-height:28px;color:var(--gold)">필터 초기화</button>
+      </div>
+
+      <div id="quizBody">
+        <div class="cards-stage" id="quizCards"></div>
+
+        <div class="spot-meta">
+          <div class="meta-cell">
+            <span class="meta-label">포지션</span>
+            <span class="meta-val" id="qPos">-</span>
+          </div>
+          <div class="meta-cell">
+            <span class="meta-label">유효 스택</span>
+            <span class="meta-val" id="qStack">-</span>
+          </div>
+          <div class="meta-cell">
+            <span class="meta-label">테이블</span>
+            <span class="meta-val" id="qGame">-</span>
+          </div>
+        </div>
+
+        <div style="text-align:center"><span class="cat-tag" id="qCatTag">프리플랍</span></div>
+        <p class="spot-situation" id="qSit">-</p>
+        <p class="icm-note" id="qExtra" style="display:none"></p>
+
+        <div class="action-grid" id="qActions">
+          <button class="act-btn act-fold" data-ans="fold" type="button">폴드<small>FOLD</small></button>
+          <button class="act-btn act-check" data-ans="check" type="button">체크<small>CHECK</small></button>
+          <button class="act-btn act-call" data-ans="call" type="button">콜<small>CALL</small></button>
+          <button class="act-btn act-raise" data-ans="raise" type="button">레이즈<small>RAISE / BET</small></button>
+        </div>
+
+        <div class="feedback" id="qFeedback">
+          <div class="fb-head">
+            <span class="fb-verdict" id="fbVerdict"></span>
+            <span class="fb-tag" id="fbTag"></span>
+          </div>
+          <p class="fb-reason" id="fbReason"></p>
+          <div class="freq-bar" id="fbFreqBar"></div>
+          <div class="freq-legend" id="fbFreqLegend"></div>
+          <div class="btn-row">
+            <button class="btn btn-gold" id="btnFbNext" type="button" style="flex:1">다음 문제</button>
+            <button class="btn" id="btnFbSave" type="button">기록장에 담기</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="empty-state" id="quizEmpty" style="display:none">
+        <div id="quizEmptyMsg">아직 틀린 문제가 없어요.<br>전체 퀴즈에서 풀다가 헷갈리는 핸드가 자동으로 여기에 쌓여요!</div>
+        <button type="button" class="btn" id="btnEmptyReset" style="margin-top:12px;display:none">필터 초기화</button>
+      </div>
+    </div>
+
+    <div class="prompt-foot">
+      <a class="prompt-link" href="prompt:홀덤랩 미니앱에 원하는 퀴즈나 기능을 더 추가해 줘">새 퀴즈·기능 추가 요청하기</a>
+    </div>
+  </section>
+
+  <!-- 2. JOURNAL VIEW -->
+  <section id="view-journal" class="view">
+    <div class="two-col">
+      <div class="surface">
+        <div class="section-row">
+          <strong style="font-size:16px">10초 핸드 기록</strong>
+          <button class="text-btn" id="btnClearForm" type="button">비우기</button>
+        </div>
+
+        <form class="hand-form" id="handForm">
+          <div>
+            <span class="field-label">내 핸드 (카드를 눌러 선택)</span>
+            <div class="picked-cards">
+              <button type="button" class="slot-btn" id="slot0">1번</button>
+              <button type="button" class="slot-btn" id="slot1">2번</button>
+              <button type="button" class="btn" id="btnRandomHand" style="margin-left:auto; min-height:40px; font-size:12px;">랜덤</button>
+            </div>
+          </div>
+
+          <div class="picker-box" id="cardPicker">
+            <div class="picker-grid" id="rankGrid"></div>
+            <div class="suit-grid" id="suitGrid"></div>
+          </div>
+
+          <div>
+            <span class="field-label">포지션</span>
+            <div class="chips-scroll" id="posChips"></div>
+          </div>
+
+          <div class="calc-grid" style="margin-bottom:0">
+            <div>
+              <label class="field-label" for="jStack">유효 스택</label>
+              <select class="select-ctrl" id="jStack">
+                <option value="100BB">100BB</option>
+                <option value="50BB">50BB</option>
+                <option value="30BB">30BB</option>
+                <option value="15BB">15BB</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="jSize">테이블 인원</label>
+              <select class="select-ctrl" id="jSize">
+                <option value="6-Max">6-Max</option>
+                <option value="9-Max">9-Max</option>
+                <option value="헤즈업">헤즈업</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <span class="field-label">내 액션</span>
+            <div class="chips-scroll" id="actChips"></div>
+          </div>
+
+          <div>
+            <span class="field-label">상태 / 결과</span>
+            <div class="chips-scroll" id="resChips"></div>
+          </div>
+
+          <div>
+            <label class="field-label" for="handMemo">메모 (상황·보드·배운 점)</label>
+            <textarea class="textarea" id="handMemo" placeholder="예: BB 림프팟 체크 후 플랍 탑페어 체크-레이즈"></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-gold btn-full">핸드 기록 저장</button>
+        </form>
+      </div>
+
+      <div class="surface" style="margin-top:14px">
+        <div class="section-row">
+          <div class="seg">
+            <button class="seg-btn active" data-jfilter="all">전체</button>
+            <button class="seg-btn" data-jfilter="review">오답·복기</button>
+            <button class="seg-btn" data-jfilter="live">실전</button>
+          </div>
+          <span class="stat-chip"><strong id="handCount">0</strong>개</span>
+        </div>
+
+        <div class="hand-list" id="handList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. POT ODDS CALCULATOR & HAND RANKINGS VIEW -->
+  <section id="view-calc" class="view">
+    <div class="surface">
+      <div class="section-row">
+        <div class="seg">
+          <button class="seg-btn active" data-cmode="odds">팟오즈</button>
+          <button class="seg-btn" data-cmode="ranks">기본 족보</button>
+          <button class="seg-btn" data-cmode="sizing">벳사이징</button>
+        </div>
+        <div class="seg" id="streetSeg">
+          <button class="seg-btn active" data-street="flop">플랍 (2장)</button>
+          <button class="seg-btn" data-street="turn">턴 (1장)</button>
+        </div>
+      </div>
+
+      <div id="calcOddsPane">
+      <div class="preset-row" id="drawPresets"></div>
+
+      <div class="calc-grid">
+        <div>
+          <label class="field-label" for="inPot">현재 팟 (상대 베팅 포함)</label>
+          <input class="input" id="inPot" type="number" inputmode="decimal" min="0" value="12000">
+        </div>
+        <div>
+          <label class="field-label" for="inCall">내 콜 금액</label>
+          <input class="input" id="inCall" type="number" inputmode="decimal" min="0" value="4000">
+        </div>
+      </div>
+
+      <div style="margin-bottom:14px">
+        <div class="section-row" style="margin-bottom:6px">
+          <label class="field-label" for="inOuts" style="margin:0">내 아웃츠 (Outs)</label>
+          <span class="stat-chip"><strong id="outsRule">×4 법칙 약 36%</strong></span>
+        </div>
+        <input class="input" id="inOuts" type="number" inputmode="numeric" min="0" max="25" value="9">
+      </div>
+
+      <div class="result-board">
+        <div class="result-nums">
+          <div class="num-card">
+            <span class="num-label">필요 승률 (팟오즈)</span>
+            <span class="num-big" id="outReq">25.0%</span>
+            <span class="num-sub" id="outRatio">3.0 : 1</span>
+          </div>
+          <div class="num-card">
+            <span class="num-label">내 실제 승률</span>
+            <span class="num-big" id="outEq">35.0%</span>
+            <span class="num-sub" id="outStreetSub">턴+리버(2장) 기준</span>
+          </div>
+        </div>
+
+        <div class="eq-track">
+          <div class="eq-fill" id="eqFill" style="width:35%"></div>
+          <div class="eq-marker" id="eqMarker" style="left:25%"></div>
+        </div>
+        <div class="freq-legend">
+          <span>0%</span>
+          <span style="color:var(--gold)">노란 선 = 필요 승률</span>
+          <span>100%</span>
+        </div>
+
+        <div class="ev-banner good" id="evBanner">+EV · 콜 유리 (+10.0%p)</div>
+      </div>
+
+      <button type="button" class="btn btn-gold btn-full" id="btnSendCalcToJournal">계산 결과 → 핸드 기록장에 저장</button>
+      </div>
+
+      <div id="calcRanksPane" style="display:none">
+        <div class="note-box">텍사스 홀덤은 <strong>내 카드 2장 + 보드 5장(총 7장)</strong> 중 가장 강한 <strong>5장 조합</strong>으로 승부해요. 위에서부터 센 순서예요!</div>
+        <div class="rank-list" id="rankList"></div>
+      </div>
+
+      <div id="calcSizingPane" style="display:none">
+        <div class="note-box">벳사이징은 <strong>보드 질감 + 내 레인지 유리함(넛 어드밴티지) + 상대 방어 부담(MDF)</strong>에 따라 달라져요.</div>
+        <div class="rank-list" id="sizingList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. TOURNAMENTS, NEWS & PUB CROWD VIEW -->
+  <section id="view-news" class="view">
+    <div class="surface">
+      <div class="section-row">
+        <div class="seg">
+          <button class="seg-btn active" data-nmode="events">대회 일정</button>
+          <button class="seg-btn" data-nmode="news">뉴스</button>
+          <button class="seg-btn" data-nmode="pubs">펍 현황판</button>
+        </div>
+        <span class="stat-chip">2026.12.30 기준</span>
+      </div>
+
+      <div id="newsEventsPane">
+        <div class="note-box">공개된 대회 일정 요약이에요. 정확한 바이인·시간표·예약 조건은 반드시 주최 측 공식 공지에서 확인하세요.</div>
+        <div class="event-list" id="eventList"></div>
+      </div>
+
+      <div id="newsArticlesPane" style="display:none">
+        <div class="note-box">국내 홀덤·홀덤펍 업계 주요 보도와 시장 동향이에요.</div>
+        <div class="event-list" id="articleList"></div>
+      </div>
+
+      <div id="newsPubsPane" style="display:none">
+        <div class="note-box">사장님 협조 전에도 쓸 수 있는 <strong>유저 한 줄 제보형 프로토타입</strong>이에요. 아래 버튼을 눌러 직접 상태를 바꿔 볼 수 있어요 (현재 기기 저장 예시 · 실시간 타인 공유 전 단계).</div>
+        <div class="event-list" id="pubList"></div>
+      </div>
+    </div>
+
+    <div class="prompt-foot">
+      <a class="prompt-link" href="prompt:홀덤랩 대회·뉴스 목록을 최신 정보로 업데이트해 줘">대회·뉴스 최신 정보로 새로고침 요청하기</a>
+    </div>
+  </section>
+  <footer style="margin-top:18px;padding:12px 10px 4px;border-top:1px solid var(--panel-border);text-align:center;font-size:11px;color:var(--ink-muted);line-height:1.5;">
+    홀덤랩(HOLD'EM LAB)은 텍사스 홀덤의 확률·전략 학습, 공개 대회 일정 정리 및 커뮤니티 정보 공유를 목적으로 하며,<br>도박·현금 환전·시드권 거래·사설 대회 알선과 무관합니다.
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-bg" id="delModal">
+  <div class="modal-box">
+    <h3 class="modal-title">기록을 삭제할까요?</h3>
+    <p class="modal-text">삭제한 핸드 기록은 되돌릴 수 없어요.</p>
+    <div class="btn-row">
+      <button type="button" class="btn" id="btnDelCancel" style="flex:1">취소</button>
+      <button type="button" class="btn btn-danger" id="btnDelOk" style="flex:1">삭제</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const SUITS = [
+    { id: 's', sym: '♠', name: '스페이드', red: false },
+    { id: 'h', sym: '♥', name: '하트', red: true },
+    { id: 'd', sym: '♦', name: '다이아', red: true },
+    { id: 'c', sym: '♣', name: '클럽', red: false }
+  ];
+  const RANKS = ['A','K','Q','J','T','9','8','7','6','5','4','3','2'];
+  const POSITIONS = ['UTG','HJ','CO','BTN','SB','BB'];
+  const STACKS = ['100BB','50BB','30BB','15BB'];
+  const SIZES = ['6-Max','9-Max','헤즈업'];
+  const ACTIONS = ['폴드','체크','콜','레이즈','올인'];
+  const RESULTS = ['승리','패배','복기필요','오답'];
+  const PRESETS = [
+    { label: '플러시 드로우 (9)', outs: 9 },
+    { label: '양차 스트레이트 (8)', outs: 8 },
+    { label: '오버카드 2장 (6)', outs: 6 },
+    { label: '것샷 (4)', outs: 4 },
+    { label: '콤보 드로우 (15)', outs: 15 },
+    { label: '셋 → 풀하우스/포카드 (7)', outs: 7 }
+  ];
+
+  const LABEL_MAP = { fold: '폴드', check: '체크', call: '콜', raise: '레이즈' };
+  const SIZE_LABEL_MAP = { fold: '체크', check: '1/3 팟', call: '2/3 팟', raise: '오버벳' };
+  const CAT_MAP = { preflop: '프리플랍', flop: '플랍', sizing: '벳사이징', icm: '토너 ICM' };
+
+  // Curated spots across Preflop (incl. SB/BB limp-check!), Flop (with board!), and Tournament ICM
+  // freq f = [fold, check, call, raise]
+  const CURATED = [
+    // --- BB / SB CHECK spots ---
+    { id: 'c01', cat: 'preflop', c: ['8s','5d'], pos: 'BB', stack: '100BB', game: '6-Max', sit: 'SB 림프(완성)만 한 상황 · 추가 베팅 없음', ans: 'check', f: [0, 88, 0, 12], why: '상대가 림프만 했으니 공짜로 플랍을 볼 수 있어요. 85o는 아이솔레이션 레이즈하기엔 약해서 체크가 정석이에요.' },
+    { id: 'c02', cat: 'preflop', c: ['Kc','2s'], pos: 'BB', stack: '100BB', game: '9-Max', sit: 'SB 림프만 한 상황 (앞 모두 폴드)', ans: 'check', f: [0, 80, 0, 20], why: '9-Max SB 림프 상대 K2o는 굳이 팟을 키울 필요 없이 체크로 플랍을 무료로 보는 게 좋아요.' },
+    { id: 'c03', cat: 'preflop', c: ['Td','6c'], pos: 'BB', stack: '50BB', game: '헤즈업', sit: 'BTN/SB가 림프만 한 상황', ans: 'check', f: [0, 86, 0, 14], why: '헤즈업에서도 림프 상대 T6o는 추가 비용 없이 체크해 플랍을 보는 게 기대값이 높아요.' },
+    { id: 'c04', cat: 'preflop', c: ['7c','4d'], pos: 'BB', stack: '30BB', game: '6-Max', sit: 'UTG·HJ·CO·BTN 폴드, SB 림프', ans: 'check', f: [0, 92, 0, 8], why: '30BB에서 약한 오프수티드 74o는 절대 레이즈로 스택을 위험에 빠뜨리지 말고 체크로 무료 카드를 받아요.' },
+    { id: 'c05', cat: 'preflop', c: ['9s','3s'], pos: 'BB', stack: '15BB', game: '9-Max', sit: 'SB 림프 · 내 옵션 확인', ans: 'check', f: [0, 74, 0, 26], why: '15BB에서 93s는 폴드 에퀴티를 노린 잼도 가끔 있지만, 기본은 체크로 편하게 플랍을 보는 거예요.' },
+    { id: 'c06', cat: 'preflop', c: ['Qd','3h'], pos: 'BB', stack: '100BB', game: '헤즈업', sit: 'SB/BTN 림프 · 내 액션', ans: 'check', f: [0, 90, 0, 10], why: 'Q3o는 역블라인드/OOP 부담 때문에 레이즈보다 체크가 훨씬 깔끔해요.' },
+    { id: 'c07', cat: 'preflop', c: ['6h','6d'], pos: 'BB', stack: '30BB', game: '헤즈업', sit: 'BTN/SB 림프 · 내 액션', ans: 'raise', f: [0, 28, 0, 72], why: '림프 상대 포켓 66은 30BB에서 체크도 가능하지만, 강한 레이즈로 에퀴티를 보호·실현하는 비중이 높아요.' },
+    { id: 'c08', cat: 'preflop', c: ['As','9c'], pos: 'BB', stack: '50BB', game: '6-Max', sit: 'SB 림프 · 내 액션', ans: 'raise', f: [0, 24, 0, 76], why: 'SB 림프 레인지는 약해서 BB A9o는 아이솔레이션 레이즈로 밸류를 챙기기 딱 좋은 핸드예요.' },
+    { id: 'c09', cat: 'preflop', c: ['Jh','7d'], pos: 'BB', stack: '100BB', game: '9-Max', sit: 'CO·BTN 폴드, SB 림프', ans: 'check', f: [0, 84, 0, 16], why: 'J7o는 팟을 키우기엔 애매해 체크로 플랍에서 탑페어나 드로우를 무료로 노리는 게 좋아요.' },
+    { id: 'c10', cat: 'preflop', c: ['5c','2d'], pos: 'SB', stack: '100BB', game: '6-Max', sit: '앞 모두 폴드 (헤즈업) · BB만 남음', ans: 'fold', f: [82, 0, 10, 8], why: 'SB는 BB와 달리 체크 옵션이 없어요! 52o는 콜(림프)할 가치도 낮아 그냥 폴드가 정석이에요.' },
+
+    // --- FLOP spots (with board cards!) ---
+    { id: 'f01', cat: 'flop', c: ['As','Kd'], board: ['Jh','7c','2d'], pos: 'BTN', stack: '100BB', game: '6-Max', sit: '프리플랍 BTN 오픈, BB 콜 · BB 체크함', ans: 'raise', f: [0, 25, 0, 75], why: '드라이한 J-7-2 레인보우 보드에서 프리플랍 어그레서 BTN은 작은 사이즈(1/3팟) C-bet 빈도가 매우 높아요.' },
+    { id: 'f02', cat: 'flop', c: ['Qc','Tc'], board: ['9h','8s','7h'], pos: 'CO', stack: '100BB', game: '6-Max', sit: 'CO 오픈, BB 콜 · BB 체크함', ans: 'check', f: [0, 72, 0, 28], why: '9-8-7 연결 보드는 BB 콜 레인지가 아주 강해요. IP에서 굳이 C-bet 맞고 체크-레이즈 당하지 말고 체크 백이 좋아요.' },
+    { id: 'f03', cat: 'flop', c: ['Ah','8h'], board: ['As','Qd','6c'], pos: 'SB', stack: '50BB', game: '6-Max', sit: 'SB 3-Bet, BTN 콜 · OOP 선액션', ans: 'check', f: [0, 62, 0, 38], why: 'A-Q-6에서 OOP 약한 키커 탑페어(A8)는 3스트리트 밸류가 어렵기 때문에 체크로 팟을 조절하고 블러프를 유도해요.' },
+    { id: 'f04', cat: 'flop', c: ['9d','9c'], board: ['Kd','8s','3h'], pos: 'BB', stack: '100BB', game: '9-Max', sit: 'BTN 오픈, BB 콜 · 내 선액션 (플랍)', ans: 'check', f: [0, 96, 0, 4], why: 'BB 콜러 입장에서 OOP 플랍 선액션은 거의 대부분 체크(레인지를 지키는 체크)하고 BTN의 C-bet을 봐요.' },
+    { id: 'f05', cat: 'flop', c: ['Kd','Qd'], board: ['Kh','7s','2c'], pos: 'BTN', stack: '100BB', game: '헤즈업', sit: 'BTN 오픈, BB 콜 · BB 체크함', ans: 'raise', f: [0, 30, 0, 70], why: '헤즈업 K-7-2 보드에서 KQ 탑페어 좋은 키커는 1/3~1/2팟 C-bet으로 약한 K, 포켓페어에서 밸류를 뽑아요.' },
+    { id: 'f06', cat: 'flop', c: ['7s','6s'], board: ['Ks','Qs','3d'], pos: 'BB', stack: '50BB', game: '헤즈업', sit: 'BTN 오픈, BB 콜 · BTN이 2/3팟 베팅', ans: 'call', f: [0, 0, 78, 22], why: '플러시 드로우(9 outs, 턴+리버 약 35%)는 2/3팟 베팅(필요 승률 약 29%)에 콜이 +EV예요!' },
+    { id: 'f07', cat: 'flop', c: ['Jc','4c'], board: ['Ac','Td','5h'], pos: 'BTN', stack: '30BB', game: '9-Max', sit: 'CO 오픈, BTN 콜 · CO 체크함', ans: 'check', f: [0, 76, 0, 24], why: 'A-T-5 보드에서 백도어 플러시 드로우 J4s는 쇼다운 밸류가 조금 있고 턴을 공짜로 보는 체크 백이 효율적이에요.' },
+    { id: 'f08', cat: 'flop', c: ['As','Jd'], board: ['Ah','Jc','4s'], pos: 'CO', stack: '50BB', game: '6-Max', sit: 'CO 오픈, BB 콜 · BB 체크함', ans: 'raise', f: [0, 22, 0, 78], why: '탑 투페어(AJ)는 강한 Ax와 드로우를 상대로 바로 밸류 베팅해 팟을 키워야 해요.' },
+    { id: 'f09', cat: 'flop', c: ['6c','5c'], board: ['Qc','9d','2h'], pos: 'SB', stack: '30BB', game: '6-Max', sit: 'SB 림프, BB 체크 · 림프팟 선액션', ans: 'check', f: [0, 82, 0, 18], why: 'OOP 림프팟에서 백도어 드로우만 있는 65c는 무리한 블러프보다 체크가 기본이에요.' },
+    { id: 'f10', cat: 'flop', c: ['Ks','Qs'], board: ['Kh','Ts','2s'], pos: 'BB', stack: '100BB', game: '6-Max', sit: 'BTN 오픈, BB 콜 · BTN 1/3팟 C-bet', ans: 'raise', f: [0, 0, 42, 58], why: '탑페어 + 넛급 플러시 드로우(KQs)는 콜도 좋지만 체크-레이즈로 큰 팟을 만들기 아주 좋은 핸드예요.' },
+    { id: 'f11', cat: 'flop', c: ['Td','8d'], board: ['Jd','7c','3d'], pos: 'BTN', stack: '30BB', game: '헤즈업', sit: 'BTN 오픈, BB 콜 · BB 체크함', ans: 'raise', f: [0, 20, 0, 80], why: '플러시 드로우 + 것샷 콤보 드로우(12 outs)는 공격적으로 베팅해 폴드 에퀴티와 에퀴티를 함께 실현해요.' },
+    { id: 'f12', cat: 'flop', c: ['4s','4h'], board: ['As','Kd','Qh'], pos: 'HJ', stack: '100BB', game: '9-Max', sit: 'HJ 오픈, CO 콜 · 내 선액션', ans: 'check', f: [0, 92, 0, 8], why: 'A-K-Q 보드에서 44는 거의 드로잉 데드에 가까워 100% 체크로 포기할 준비를 하는 게 정석이에요.' },
+
+    // --- BET SIZING spots (buttons dynamically show 체크 / 1/3 팟 / 2/3 팟 / 오버벳) ---
+    { id: 'z01', cat: 'sizing', c: ['Ah','Td'], board: ['As','7c','2d'], pos: 'BTN', stack: '100BB', game: '6-Max', sit: 'BTN 오픈, BB 콜 · 드라이 A하이 보드, BB 체크', ans: 'check', f: [18, 72, 10, 0], why: 'A-7-2 레인보우처럼 프리플랍 어그레서에게 유리한 드라이 보드는 작은 1/3팟(25~33%) 레인지 C-bet이 가장 효율적이에요.' },
+    { id: 'z02', cat: 'sizing', c: ['Ks','Qs'], board: ['Kd','8s','7s'], pos: 'CO', stack: '100BB', game: '6-Max', sit: 'CO 오픈, BB 콜 · 투톤 드로우 웨트 보드', ans: 'call', f: [15, 22, 58, 5], why: 'K-8-7 투톤처럼 드로우가 많은 웨트 보드는 약한 페어·드로우에게 비싼 가격을 매기는 2/3팟(66~75%)이 좋아요.' },
+    { id: 'z03', cat: 'sizing', c: ['Qh','Jh'], board: ['Tc','9h','8d'], pos: 'BTN', stack: '100BB', game: '6-Max', sit: 'BTN 오픈, BB 콜 · 연결 보드(BB 유리), BB 체크', ans: 'fold', f: [74, 18, 8, 0], why: 'T-9-8처럼 BB 콜 레인지와 강하게 맞는 보드는 체크 백으로 턴을 공짜로 보는 게 좋아요. 무리한 큰 베팅은 체크-레이즈에 다쳐요.' },
+    { id: 'z04', cat: 'sizing', c: ['As','Ks'], board: ['Ac','9h','4d','2s'], pos: 'BTN', stack: '100BB', game: '6-Max', sit: '턴(블랭크 2s) · IP 넛 어드밴티지 큼', ans: 'raise', f: [0, 12, 34, 54], why: '보드에 드로우가 적고 나에게 AK/AA/셋 같은 강한 핸드가 압도적으로 많을 때, 턴/리버 오버벳(125%+)으로 밸류와 블러프를 양극화해요.' },
+    { id: 'z05', cat: 'sizing', c: ['Kd','Qc'], board: ['Kh','7c','3d'], pos: 'BTN', stack: '100BB', game: '헤즈업', sit: '헤즈업 BTN 오픈, BB 콜 · K-7-3 드라이 보드', ans: 'check', f: [12, 74, 14, 0], why: '헤즈업 K-7-3 레인보우에서는 1/3팟 작은 C-bet으로 넓은 레인지를 저렴하게 압박하고 약한 A하이·포켓에서 콜을 받아요.' },
+    { id: 'z06', cat: 'sizing', c: ['9d','9c'], board: ['9s','6h','5h'], pos: 'CO', stack: '50BB', game: '6-Max', sit: '탑 셋 완성! 6-5 투톤 웨트 보드', ans: 'call', f: [8, 22, 62, 8], why: '스트레이트·플러시 드로우가 겹치는 보드에서 탑 셋은 2/3팟 이상으로 팟을 키우면서 드로우에게 나쁜 오즈를 줘야 해요.' },
+    { id: 'z07', cat: 'sizing', c: ['Ac','Qc'], board: ['Kd','6s','2c'], pos: 'SB', stack: '30BB', game: '9-Max', sit: 'SB 3-Bet, BTN 콜 · K하이 드라이 보드', ans: 'check', f: [20, 68, 12, 0], why: '3-Bet 팟은 이미 팟이 커서(SPR 낮음) K-6-2 드라이 보드에선 1/3팟 작은 베팅만으로도 충분한 압박이 돼요.' },
+    { id: 'z08', cat: 'sizing', c: ['7c','7d'], board: ['Jd','8c','6s'], pos: 'BTN', stack: '100BB', game: '6-Max', sit: 'BTN 오픈, BB 콜 · 미들 페어+것샷', ans: 'fold', f: [70, 22, 8, 0], why: 'J-8-6 보드에서 77은 쇼다운 밸류가 있는 미들 핸드라 베팅해서 키우기보다 체크로 팟 컨트롤하는 게 정석이에요.' },
+
+    // --- TOURNAMENT ICM spots ---
+    { id: 'i01', cat: 'icm', c: ['As','8d'], pos: 'SB', stack: '15BB', game: '9-Max', sit: '머니 버블 직전! (숏스택 다수 존재)', extra: 'ICM: 빅스택 BB가 콜로 탈락 압박 가능 → 상금 점프 보호 중요', ans: 'fold', f: [64, 0, 20, 16], why: '칩EV(현금게임)에서는 15BB A8o가 편한 푸시지만, 머니 버블 ICM에선 탈락 리스크가 커서 타이트하게 폴드해요.' },
+    { id: 'i02', cat: 'icm', c: ['7h','7d'], pos: 'CO', stack: '15BB', game: '6-Max', sit: '파이널 테이블 5인 (10BB 이하 2명)', extra: 'ICM: 상대 10BB 이하 숏스택이 먼저 탈락하길 기다릴 수 있음', ans: 'raise', f: [34, 0, 0, 66], why: 'CO에서 77은 여전히 강한 포켓페어로, 뒤에 빅스택만 없다면 올인(푸시)으로 블라인드·앤티를 먹는 비중이 높아요.' },
+    { id: 'i03', cat: 'icm', c: ['Kd','Jd'], pos: 'BB', stack: '15BB', game: '6-Max', sit: '머니 버블 · 칩리더 CO가 올인 압박', extra: 'ICM: 나보다 칩 적은 사람이 3명 더 있음', ans: 'fold', f: [78, 0, 22, 0], why: '칩EV에선 KJs가 쉬운 콜이지만, 버블 ICM에서는 3명이나 더 짧은 스택이 있어 폴드로 머니인을 지키는 게 훨씬 +$EV예요.' },
+    { id: 'i04', cat: 'icm', c: ['Ac','Qc'], pos: 'BTN', stack: '30BB', game: '9-Max', sit: '파이널 테이블 6인 · UTG 2.2BB 오픈', extra: 'ICM: UTG와 나 모두 비슷한 미들스택(30BB)', ans: 'call', f: [0, 0, 66, 34], why: '같은 미들스택끼리의 ICM 충돌에선 3-Bet 후 4-Bet 올인 맞는 리스크를 줄이기 위해 AQs 콜 비중이 올라가요.' },
+    { id: 'i05', cat: 'icm', c: ['5s','5h'], pos: 'BTN', stack: '15BB', game: '헤즈업', sit: '토너먼트 헤즈업 (ICM 없음 · 1등/2등 상금 확정)', extra: '팁: 헤즈업은 남은 등수가 1·2위뿐이라 칩EV = $EV!', ans: 'raise', f: [0, 0, 12, 88], why: '헤즈업에서는 추가 버블/페이점프가 없기 때문에 칩EV 그대로 플레이해요! 15BB 55는 강력한 올인(푸시) 핸드예요.' },
+    { id: 'i06', cat: 'icm', c: ['Qh','Jh'], pos: 'SB', stack: '15BB', game: '6-Max', sit: '파이널 테이블 4인 · 앞 모두 폴드', extra: 'ICM: 칩리더 SB(나) vs 숏스택 BB(10BB)', ans: 'raise', f: [0, 0, 24, 76], why: '내가 칩리더이고 BB가 숏스택이면 ICM 압박이 나에게 유리해요! QJs로 강하게 푸시/압박해요.' },
+    { id: 'i07', cat: 'icm', c: ['Ks','9c'], pos: 'BB', stack: '30BB', game: '9-Max', sit: '머니 버블 · CO 2.2BB 오픈, 10BB 숏스택 2명', extra: 'ICM: 탈락 부담 큰 버블 구간', ans: 'fold', f: [72, 0, 28, 0], why: '평소라면 BB K9o 디펜스를 고민하지만, 버블 직전 ICM 압박에서는 폴드로 칩을 지키는 선택이 많아요.' },
+    { id: 'i08', cat: 'icm', c: ['Ah','Ah'], pos: 'UTG', stack: '30BB', game: '9-Max', sit: '파이널 테이블 8인 · 페이점프 직전', extra: 'ICM: 뒤 숏스택들이 올인하도록 유도 가능', ans: 'raise', f: [0, 0, 15, 85], why: 'AA는 ICM 상황에서도 무조건 팟을 키워야 해요. 미니레이즈(2BB)로 오픈해 뒤 숏스택 리잼을 유도하세요.' },
+
+    // --- Curated key preflop spots ---
+    { id: 'p01', cat: 'preflop', c: ['As','Jd'], pos: 'UTG', stack: '100BB', game: '6-Max', sit: '앞 액션 없음 (오픈 여부)', ans: 'fold', f: [68, 0, 0, 32], why: '6-Max UTG에서 AJo는 경계선 핸드예요. 보수적인 기본 레인지에선 폴드가 더 안전해요.' },
+    { id: 'p02', cat: 'preflop', c: ['Ah','Jh'], pos: 'UTG', stack: '100BB', game: '6-Max', sit: '앞 액션 없음 (오픈 여부)', ans: 'raise', f: [0, 0, 0, 100], why: '수티드 AJs는 플레이어빌리티가 뛰어나 UTG에서도 100% 레이즈 오픈 핸드예요.' },
+    { id: 'p03', cat: 'preflop', c: ['Kd','Qd'], pos: 'UTG', stack: '100BB', game: '9-Max', sit: '앞 액션 없음 (풀링 9인)', ans: 'raise', f: [0, 0, 0, 100], why: 'KQs는 풀링 9-Max UTG에서도 100% 오픈하는 최상위 수티드 브로드웨이예요.' },
+    { id: 'p04', cat: 'preflop', c: ['Ah','Td'], pos: 'UTG', stack: '100BB', game: '9-Max', sit: '앞 액션 없음 (풀링 9인)', ans: 'fold', f: [96, 0, 0, 4], why: '9-Max UTG는 뒤에 8명이 남아 있어 매우 타이트해요. ATo는 기본 폴드예요.' },
+    { id: 'p05', cat: 'preflop', c: ['7h','6h'], pos: 'BTN', stack: '100BB', game: '6-Max', sit: '앞 액션 없음 (오픈 여부)', ans: 'raise', f: [0, 0, 0, 100], why: '포지션 있는 BTN에서 76s 같은 수티드 커넥터는 100% 오픈해 이니셔티브를 잡아요.' },
+    { id: 'p06', cat: 'preflop', c: ['Ac','5c'], pos: 'BTN', stack: '100BB', game: '6-Max', sit: 'CO 2.5BB 오픈에 대응', ans: 'raise', f: [5, 0, 25, 70], why: 'A5s는 블로커와 백도어 스트레이트·플러시 포텐셜이 있어 BTN 3-Bet 블러프로 최고예요.' },
+    { id: 'p07', cat: 'preflop', c: ['9d','9c'], pos: 'BB', stack: '100BB', game: '6-Max', sit: 'UTG 2.5BB 오픈에 대응', ans: 'call', f: [0, 0, 82, 18], why: 'UTG 오픈 레인지는 강해서 BB 99는 대부분 콜로 셋과 쇼다운 밸류를 노려요.' },
+    { id: 'p08', cat: 'preflop', c: ['6c','5c'], pos: 'BB', stack: '100BB', game: '6-Max', sit: 'BTN 2.5BB 오픈에 대응', ans: 'call', f: [0, 0, 90, 10], why: 'BTN 오픈 대비 좋은 팟오즈를 가진 65s는 BB에서 편하게 디펜스 콜해요.' }
+  ];
+
+  // Deterministic combo generator ensuring EVERY valid (game × stack × pos) combo has real preflop spots!
+  // 6-Max & 9-Max: UTG, HJ, CO, BTN, SB, BB × 100/50/30/15BB = 48 combos
+  // 헤즈업: BTN, SB, BB × 100/50/30/15BB = 12 combos
+  function buildAllComboSpots() {
+    const generated = [];
+    const seenKeys = new Set();
+    CURATED.forEach(s => {
+      if (s.cat === 'preflop') seenKeys.add(`${s.game}|${s.stack}|${s.pos}`);
+    });
+
+    const templates = {
+      UTG: {
+        '100BB': [
+          { c: ['Ks','Qh'], sit: '앞 액션 없음 (오픈 여부)', ans: 'raise', f: [8, 0, 0, 92], why: 'KQo는 UTG에서 딥스택 기준 대부분 레이즈 오픈하는 강한 브로드웨이 핸드예요.' },
+          { c: ['Qd','9s'], sit: '앞 액션 없음 (오픈 여부)', ans: 'fold', f: [100, 0, 0, 0], why: 'Q9o는 얼리 포지션에서 도미네이션 위험이 커 무조건 폴드예요.' }
+        ],
+        '50BB': [
+          { c: ['As','Ts'], sit: '앞 액션 없음 (오픈 여부)', ans: 'raise', f: [0, 0, 0, 100], why: '50BB UTG에서 ATs는 3-Bet에도 유연한 깔끔한 오픈 핸드예요.' },
+          { c: ['4c','4h'], sit: '앞 액션 없음 (오픈 여부)', ans: 'fold', f: [68, 0, 0, 32], why: '50BB는 셋 마이닝 임플라이드 오즈가 부족해 UTG 44는 폴드가 잦아요.' }
+        ],
+        '30BB': [
+          { c: ['Kh','Jh'], sit: '앞 액션 없음 (오픈 여부)', ans: 'raise', f: [0, 0, 0, 100], why: '30BB UTG에서 KJs는 안정적으로 오픈(2~2.2BB)하는 핵심 수티드 핸드예요.' },
+          { c: ['Jc','9d'], sit: '앞 액션 없음 (오픈 여부)', ans: 'fold', f: [100, 0, 0, 0], why: '30BB 얼리 포지션에서 J9o는 깔끔하게 폴드해요.' }
+        ],
+        '15BB': [
+          { c: ['As','Qs'], sit: '앞 액션 없음 (숏스택 구간)', ans: 'raise', f: [0, 0, 0, 100], why: '15BB UTG에서 AQs는 무조건 오픈/올인으로 스택을 굴리는 강한 핸드예요.' },
+          { c: ['Kd','5c'], sit: '앞 액션 없음 (숏스택 구간)', ans: 'fold', f: [100, 0, 0, 0], why: '15BB라도 UTG에선 뒤에 사람이 많아 K5o는 절대 들어가면 안 돼요.' }
+        ]
+      },
+      HJ: {
+        '100BB': [
+          { c: ['Ac','Tc'], sit: '앞 액션 없음 (오픈 여부)', ans: 'raise', f: [0, 0, 0, 100], why: 'HJ에서 ATs는 100% 레이즈 오픈하는 좋은 에이스 수티드 핸드예요.' },
+          { c: ['Kc','Ts'], sit: '앞 액션 없음 (오픈 여부)', ans: 'fold', f: [80, 0, 0, 20], why: 'HJ에서 KTo는 도미네이션 우려가 커서 보수적으로 폴드해요.' }
+        ],
+        '50BB': [
+          { c: ['Qd','Jd'], sit: '앞 액션 없음 (오픈 여부)', ans: 'raise', f: [0, 0, 0, 100], why: '50BB HJ에서 QJs는 플레이어빌리티가 좋아 100% 오픈해요.' },
+          { c: ['Jh','9c'], sit: 'UTG 2.2BB 오픈에 대응', ans: 'fold', f: [88, 0, 12, 0], why: 'UTG 오픈 상대 오프수티드 J9o는 폴드해야 해요.' }
+        ],
+        '30BB': [
+          { c: ['9s','9h'], sit: 'UTG 2.2BB 오픈에 대응', ans: 'raise', f: [0, 0, 35, 65], why: '30BB HJ에서 99는 콜도 가능하지만 강하게 3-Bet/리잼하는 비중이 높아요.' },
+          { c: ['As','6d'], sit: '앞 액션 없음 (오픈 여부)', ans: 'fold', f: [85, 0, 0, 15], why: '30BB HJ에서 약한 A6o는 폴드하고 더 좋은 스팟을 기다려요.' }
+        ],
+        '15BB': [
+          { c: ['Ts','Ts'], sit: '앞 액션 없음 (푸시/폴드 구간)', ans: 'raise', f: [0, 0, 0, 100], why: '15BB HJ에서 TT는 무조건 올인(푸시)으로 밸류를 챙겨요.' },
+          { c: ['Qc','8d'], sit: '앞 액션 없음 (푸시/폴드 구간)', ans: 'fold', f: [100, 0, 0, 0], why: '15BB HJ에서 Q8o는 뒤에 CO·BTN·블라인드가 남아 폴드가 정석이에요.' }
+        ]
+      },
+      CO: {
+        '100BB': [
+          { c: ['8h','7h'], sit: '앞 액션 없음 (오픈 여부)', ans: 'raise', f: [10, 0, 0, 90], why: 'CO에서는 수티드 커넥터 87s를 공격적으로 레이즈 오픈해요.' },
+          { c: ['Qd','8s'], sit: '앞 액션 없음 (오픈 여부)', ans: 'fold', f: [96, 0, 0, 4], why: 'Q8o는 오프수티드라 CO에서도 기본 폴드예요.' }
+        ],
+        '50BB': [
+          { c: ['Kd','Td'], sit: '앞 액션 없음 (오픈 여부)', ans: 'raise', f: [0, 0, 0, 100], why: '50BB CO에서 KTs는 100% 레이즈 오픈 핸드예요.' },
+          { c: ['As','4d'], sit: 'HJ 2.2BB 오픈에 대응', ans: 'fold', f: [82, 0, 10, 8], why: 'HJ 오픈 상대 약한 A4o는 폴드가 안전해요.' }
+        ],
+        '30BB': [
+          { c: ['Tc','Tc'], sit: '앞 액션 없음 (오픈 여부)', ans: 'raise', f: [0, 0, 0, 100], why: '30BB CO에서 TT는 무조건 레이즈로 팟을 키우는 프리미엄 핸드예요.' },
+          { c: ['9d','5s'], sit: '앞 액션 없음 (오픈 여부)', ans: 'fold', f: [100, 0, 0, 0], why: '95o는 어떤 스택에서도 CO 오픈 레인지에 들어가지 않아요.' }
+        ],
+        '15BB': [
+          { c: ['7s','7c'], sit: '앞 액션 없음 (푸시/폴드)', ans: 'raise', f: [0, 0, 0, 100], why: '15BB CO에서 포켓 77은 깔끔한 올인(푸시) 핸드예요.' },
+          { c: ['Kh','3d'], sit: '앞 액션 없음 (푸시/폴드)', ans: 'fold', f: [92, 0, 0, 8], why: '15BB CO에서 K3o는 너무 약해 폴드해요.' }
+        ]
+      },
+      BTN: {
+        '100BB': [
+          { c: ['9s','7s'], sit: '앞 액션 없음 (오픈 여부)', ans: 'raise', f: [0, 0, 0, 100], why: 'BTN에서는 포지션 이점이 커서 97s 같은 수티드 원개퍼를 100% 오픈해요.' },
+          { c: ['5s','5d'], sit: 'HJ 2.5BB 오픈에 대응', ans: 'call', f: [8, 0, 80, 12], why: '딥스택 BTN에서 55는 콜로 셋 마이닝하는 기대값이 가장 좋아요.' }
+        ],
+        '50BB': [
+          { c: ['Ks','9d'], sit: '앞 액션 없음 (오픈 여부)', ans: 'raise', f: [8, 0, 0, 92], why: 'BTN에서 앞이 모두 폴드하면 K9o는 블라인드 스틸용 오픈 핸드예요.' },
+          { c: ['As','3d'], sit: 'CO 2.5BB 오픈에 대응', ans: 'fold', f: [62, 0, 18, 20], why: '50BB에서 CO 오픈 상대 A3o는 가끔 블러프 3-Bet도 하지만 기본은 폴드예요.' }
+        ],
+        '30BB': [
+          { c: ['Ac','Qc'], sit: 'CO 2.2BB 오픈에 대응', ans: 'raise', f: [0, 0, 15, 85], why: '30BB BTN에서 AQs는 CO를 상대로 강하게 3-Bet(또는 리잼)하는 밸류 핸드예요.' },
+          { c: ['8c','3d'], sit: '앞 액션 없음 (오픈 여부)', ans: 'fold', f: [95, 0, 0, 5], why: '아무리 BTN이라도 83o는 대부분 폴드해요.' }
+        ],
+        '15BB': [
+          { c: ['As','4s'], sit: '앞 액션 없음 (푸시/폴드)', ans: 'raise', f: [0, 0, 0, 100], why: '15BB BTN에서 A4s는 무조건 올인(푸시)으로 블라인드를 압박해요.' },
+          { c: ['6h','2d'], sit: '앞 액션 없음 (푸시/폴드)', ans: 'fold', f: [100, 0, 0, 0], why: '15BB BTN이라도 62o는 폴드가 정석이에요.' }
+        ]
+      },
+      SB: {
+        '100BB': [
+          { c: ['Ks','Qc'], sit: 'BTN 2.5BB 오픈에 대응', ans: 'raise', f: [0, 0, 10, 90], why: 'SB에서는 BB 스퀴즈와 포지션 불리를 줄이기 위해 KQo로 강하게 3-Bet해요.' },
+          { c: ['8h','4h'], sit: '앞 모두 폴드 (BB와 헤즈업)', ans: 'call', f: [18, 0, 52, 30], why: 'SB vs BB 헤즈업에선 84s로 콜(림프)해서 싸게 플랍을 보는 빈도가 높아요.' }
+        ],
+        '50BB': [
+          { c: ['Qd','Td'], sit: '앞 모두 폴드 (BB와 헤즈업)', ans: 'raise', f: [0, 0, 20, 80], why: '50BB SB vs BB에서 QTs는 적극적인 레이즈 오픈 핸드예요.' },
+          { c: ['Ks','4d'], sit: 'CO 2.5BB 오픈에 대응', ans: 'fold', f: [100, 0, 0, 0], why: 'CO 오픈 상대 K4o는 OOP 불리가 커 미련 없이 폴드해요.' }
+        ],
+        '30BB': [
+          { c: ['Qc','9d'], sit: 'BTN 2.2BB 오픈에 대응', ans: 'fold', f: [86, 0, 14, 0], why: '30BB SB에서 Q9o는 역블라인드 불리와 도미네이션 때문에 폴드가 깔끔해요.' },
+          { c: ['Js','7s'], sit: '앞 모두 폴드 (BB와 헤즈업)', ans: 'call', f: [12, 0, 58, 30], why: '30BB SB vs BB에서는 수티드 J7s를 림프(콜)해 팟을 낮게 유지하는 전략이 좋아요.' }
+        ],
+        '15BB': [
+          { c: ['Kh','8d'], sit: '앞 모두 폴드 (BB와 헤즈업)', ans: 'raise', f: [0, 0, 15, 85], why: '15BB SB vs BB 헤즈업에서 K8o는 강한 올인(푸시) 핸드예요.' },
+          { c: ['9d','3c'], sit: 'BTN 2BB 오픈에 대응', ans: 'fold', f: [100, 0, 0, 0], why: 'BTN 오픈 상대 93o는 고민할 것도 없이 폴드예요.' }
+        ]
+      },
+      BB: {
+        '100BB': [
+          { c: ['Jc','6s'], sit: 'SB 림프(완성)만 한 상황', ans: 'check', f: [0, 88, 0, 12], why: '추가 베팅이 없는 림프팟에서는 J6o로 체크해 공짜 플랍을 보는 게 정석이에요.' },
+          { c: ['Kd','Qd'], sit: 'SB 3BB 오픈에 대응', ans: 'raise', f: [0, 0, 18, 82], why: 'SB의 넓은 오픈 레인지 상대로 포지션 있는 BB KQs는 강력한 3-Bet 핸드예요.' }
+        ],
+        '50BB': [
+          { c: ['7h','3h'], sit: 'SB 림프(완성)만 한 상황', ans: 'check', f: [0, 90, 0, 10], why: '73s는 추가 칩 없이 체크로 플러시/스트레이트 플랍을 무료로 봐요.' },
+          { c: ['As','9c'], sit: 'BTN 2.5BB 오픈에 대응', ans: 'call', f: [0, 0, 74, 26], why: '50BB BB에서 A9o는 BTN 오픈 상대로 편하게 디펜스 콜해요.' }
+        ],
+        '30BB': [
+          { c: ['Ts','8s'], sit: 'CO 2.2BB 오픈에 대응', ans: 'call', f: [0, 0, 92, 8], why: '30BB BB에서 수티드 원개퍼 T8s는 좋은 팟오즈로 디펜스 콜해요.' },
+          { c: ['9c','4d'], sit: 'SB 림프만 한 상황', ans: 'check', f: [0, 94, 0, 6], why: '림프팟에선 약한 94o로 굳이 레이즈하지 말고 체크로 무료 카드를 받아요.' }
+        ],
+        '15BB': [
+          { c: ['Jh','6c'], sit: 'SB 2BB 미니레이즈에 대응', ans: 'call', f: [18, 0, 82, 0], why: '좋은 팟오즈가 주어지는 15BB BB에서 SB 오픈 상대 J6o는 콜로 디펜스해요.' },
+          { c: ['6c','2d'], sit: 'SB 림프만 한 상황', ans: 'check', f: [0, 98, 0, 2], why: '15BB BB 림프팟에서 62o는 100%에 가까운 체크 핸드예요.' }
+        ]
+      }
+    };
+
+    let idx = 1;
+    for (const game of SIZES) {
+      const validPos = game === '헤즈업' ? ['BTN', 'SB', 'BB'] : POSITIONS;
+      for (const stack of STACKS) {
+        for (const pos of validPos) {
+          const key = `${game}|${stack}|${pos}`;
+          if (seenKeys.has(key)) continue;
+          const tpls = templates[pos][stack] || [];
+          const pick = tpls[0];
+          if (!pick) continue;
+          const sitLabel = game === '헤즈업'
+            ? pick.sit.replace('앞 모두 폴드 (BB와 헤즈업)', '헤즈업 SB/BTN 선액션').replace('SB 림프', '상대 림프')
+            : (game === '9-Max' ? `[9인 풀링] ${pick.sit}` : pick.sit);
+          generated.push({
+            id: `g${String(idx++).padStart(2, '0')}`,
+            cat: 'preflop',
+            c: pick.c.slice(),
+            pos,
+            stack,
+            game,
+            sit: sitLabel,
+            ans: pick.ans,
+            f: pick.f.slice(),
+            why: pick.why
+          });
+        }
+      }
+    }
+    return generated;
+  }
+
+  const SPOTS = CURATED.concat(buildAllComboSpots());
+
+  // --- Dynamic 169-Hand Generator (all starting hands × random suits × multiple scenarios, NO repeats) ---
+  const RANK_VAL = { A:14, K:13, Q:12, J:11, T:10, '9':9, '8':8, '7':7, '6':6, '5':5, '4':4, '3':3, '2':2 };
+  const usedDynKeys = new Set();
+
+  // Simple Chen-style preflop score (0..20)
+  function handScore(hi, lo, suited) {
+    const vHi = RANK_VAL[hi], vLo = RANK_VAL[lo];
+    const baseMap = { 14:10, 13:8, 12:7, 11:6 };
+    let score = baseMap[vHi] || (vHi / 2);
+    if (hi === lo) {
+      score = Math.max(5, score * 2);
+      if (hi === '5') score += 1;
+      return score;
+    }
+    if (suited) score += 2;
+    const gap = vHi - vLo - 1;
+    if (gap === 1) score -= 1;
+    else if (gap === 2) score -= 2;
+    else if (gap === 3) score -= 4;
+    else if (gap >= 4) score -= 5;
+    if (gap <= 1 && vHi < 12) score += 1;
+    return score;
+  }
+
+  function randomTwoCards(hi, lo, suited) {
+    const suitIds = SUITS.map(s => s.id);
+    if (hi === lo) {
+      const a = suitIds.splice(Math.floor(Math.random() * suitIds.length), 1)[0];
+      const b = suitIds[Math.floor(Math.random() * suitIds.length)];
+      return [hi + a, lo + b];
+    }
+    if (suited) {
+      const s = suitIds[Math.floor(Math.random() * suitIds.length)];
+      return [hi + s, lo + s];
+    }
+    const a = suitIds.splice(Math.floor(Math.random() * suitIds.length), 1)[0];
+    const b = suitIds[Math.floor(Math.random() * suitIds.length)];
+    return [hi + a, lo + b];
+  }
+
+  function genDynamicPreflop() {
+    const game = filterSize === 'all' ? SIZES[Math.floor(Math.random() * SIZES.length)] : filterSize;
+    const validPos = game === '헤즈업' ? ['BTN', 'SB', 'BB'] : POSITIONS;
+    const pos = filterPos === 'all' ? validPos[Math.floor(Math.random() * validPos.length)] : filterPos;
+    if (game === '헤즈업' && !validPos.includes(pos)) return null;
+    const stack = filterStack === 'all' ? STACKS[Math.floor(Math.random() * STACKS.length)] : filterStack;
+
+    // Pick a hand class not yet seen in this combo
+    let chosen = null;
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const i = Math.floor(Math.random() * RANKS.length);
+      const j = Math.floor(Math.random() * RANKS.length);
+      const hiIdx = Math.min(i, j), loIdx = Math.max(i, j);
+      const hi = RANKS[hiIdx], lo = RANKS[loIdx];
+      const suited = hiIdx !== loIdx && Math.random() < 0.42;
+      const cls = hi + lo + (hi === lo ? '' : (suited ? 's' : 'o'));
+      const key = `${game}|${stack}|${pos}|${cls}`;
+      if (!usedDynKeys.has(key)) {
+        chosen = { hi, lo, suited, cls, key };
+        break;
+      }
+    }
+    if (!chosen) {
+      usedDynKeys.clear();
+      return genDynamicPreflop();
+    }
+
+    const { hi, lo, suited, cls, key } = chosen;
+    const sc = handScore(hi, lo, suited);
+    const cards = randomTwoCards(hi, lo, suited);
+    const isPair = hi === lo;
+    const tightAdj = game === '9-Max' ? 1.1 : (game === '헤즈업' ? -2.2 : 0);
+
+    // Choose realistic scenario for position
+    let sit = '', ans = 'fold', f = [100, 0, 0, 0], why = '';
+
+    if (pos === 'BB') {
+      const vsLimp = Math.random() < 0.38;
+      if (vsLimp) {
+        sit = game === '헤즈업' ? '상대 BTN/SB가 림프만 한 상황' : '앞 모두 폴드 · SB 림프(완성)';
+        if (sc >= 8.5 || (isPair && RANK_VAL[hi] >= 7)) {
+          ans = 'raise';
+          f = [0, 22, 0, 78];
+          why = `${cls}는 림프 레인지를 상대로 충분히 강해요. 아이솔레이션 레이즈로 팟을 키워 밸류를 뽑는 비중이 높아요.`;
+        } else {
+          ans = 'check';
+          f = [0, 88, 0, 12];
+          why = `${cls}는 추가 비용 없이 체크해 공짜 플랍을 보는 게 정석이에요. 굳이 OOP 팟을 키울 필요가 없어요.`;
+        }
+      } else {
+        const opener = game === '헤즈업' ? 'BTN/SB' : (Math.random() < 0.5 ? 'BTN' : 'CO');
+        const sz = stack === '100BB' ? '2.5BB' : '2.2BB';
+        sit = `${opener} ${sz} 오픈에 대응`;
+        const callThresh = (opener === 'BTN' || opener === 'BTN/SB' ? 4.8 : 5.8) + (game === '9-Max' ? 0.5 : 0);
+        const threeBetThresh = stack === '15BB' ? 8.5 : 9.8;
+        if (sc >= threeBetThresh) {
+          ans = 'raise';
+          f = [0, 0, 24, 76];
+          why = `${cls}는 ${opener}의 넓은 오픈을 상대로 3-Bet(15BB에선 리잼 포함)으로 공격적으로 가져가는 강한 핸드예요.`;
+        } else if (sc >= callThresh) {
+          ans = 'call';
+          f = [6, 0, 82, 12];
+          why = `좋은 팟오즈를 받는 BB에서 ${cls}는 ${opener} 오픈 상대로 편하게 디펜스 콜해 플랍을 봐요.`;
+        } else {
+          ans = 'fold';
+          f = [86, 0, 14, 0];
+          why = `${cls}는 ${opener} 오픈 상대로 역배당과 도미네이션 부담이 커서 BB에서도 깔끔하게 폴드해요.`;
+        }
+      }
+    } else if (pos === 'SB' && game !== '헤즈업' && Math.random() < 0.45) {
+      sit = 'CO 2.5BB 오픈에 대응';
+      if (sc >= 9.2) {
+        ans = 'raise';
+        f = [0, 0, 14, 86];
+        why = `SB는 포지션이 가장 불리해서 ${cls} 같은 강한 핸드는 콜보다 3-Bet으로 팟을 정리해요.`;
+      } else if (sc >= 7.8 && stack !== '15BB') {
+        ans = 'call';
+        f = [18, 0, 62, 20];
+        why = `${cls}는 3-Bet과 콜 경계선이지만, 딥/미들스택에서 안정적으로 콜을 섞는 핸드예요.`;
+      } else {
+        ans = 'fold';
+        f = [90, 0, 6, 4];
+        why = `CO 오픈 상대 SB ${cls}는 BB 스퀴즈 위험과 OOP 불리가 커 폴드가 안전해요.`;
+      }
+    } else {
+      // Open / RFI or Push-Fold
+      const posOpenMap = { UTG: 8.8, HJ: 7.8, CO: 6.7, BTN: 5.5, SB: 5.7 };
+      const thresh = (posOpenMap[pos] ?? 7.0) + tightAdj + (stack === '15BB' ? -0.6 : 0);
+      sit = stack === '15BB'
+        ? '앞 액션 없음 (15BB 푸시/폴드 구간)'
+        : (pos === 'SB' || game === '헤즈업' ? '앞 모두 폴드 (BB와 헤즈업)' : '앞 액션 없음 (오픈 여부)');
+
+      if (sc >= thresh) {
+        ans = 'raise';
+        f = [pos === 'UTG' ? 8 : 4, 0, 0, pos === 'UTG' ? 92 : 96];
+        why = `${game} ${stack} ${pos}에서 ${cls}(점수 ${sc.toFixed(1)})는 기준선(${thresh.toFixed(1)}) 이상으로 ${stack === '15BB' ? '올인(푸시)/오픈' : '레이즈 오픈'}이 유리해요.`;
+      } else if (pos === 'SB' && stack !== '15BB' && sc >= thresh - 1.5) {
+        ans = 'call';
+        f = [22, 0, 56, 22];
+        why = `SB vs BB 헤즈업에선 ${cls}로 콜(림프)해서 낮은 비용으로 플랍을 보는 빈도가 높아요.`;
+      } else {
+        ans = 'fold';
+        f = [92, 0, 0, 8];
+        why = `${game} ${stack} ${pos}에서 ${cls}(점수 ${sc.toFixed(1)})는 오픈하기엔 약해 폴드로 다음 핸드를 기다리는 게 +EV예요.`;
+      }
+    }
+
+    usedDynKeys.add(key);
+    return {
+      id: `d_${key.replace(/[^a-zA-Z0-9가-힣]/g, '_')}`,
+      cat: 'preflop',
+      c: cards,
+      pos,
+      stack,
+      game,
+      sit,
+      ans,
+      f,
+      why,
+      dyn: true
+    };
+  }
+
+  // --- Dynamic Flop Generator (real 5-card non-duplicate deal + hand/draw evaluator) ---
+  let dynFlopCount = 0;
+  function genDynamicFlop() {
+    const game = filterSize === 'all' ? SIZES[Math.floor(Math.random() * SIZES.length)] : filterSize;
+    const validPos = game === '헤즈업' ? ['BTN', 'SB', 'BB'] : POSITIONS;
+    const pos = filterPos === 'all' ? validPos[Math.floor(Math.random() * validPos.length)] : filterPos;
+    if (game === '헤즈업' && !validPos.includes(pos)) return null;
+    const stack = filterStack === 'all' ? STACKS[Math.floor(Math.random() * STACKS.length)] : filterStack;
+
+    // Deal 5 distinct random cards (2 hole + 3 flop)
+    const deck = [];
+    RANKS.forEach(r => SUITS.forEach(s => deck.push(r + s.id)));
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    const c = [deck[0], deck[1]];
+    const board = [deck[2], deck[3], deck[4]];
+
+    const hRanks = c.map(x => RANK_VAL[x[0]]);
+    const bRanks = board.map(x => RANK_VAL[x[0]]).sort((a, b) => b - a);
+    const allRanks = hRanks.concat(bRanks);
+    const hSuits = c.map(x => x[1]);
+    const bSuits = board.map(x => x[1]);
+    const allSuits = hSuits.concat(bSuits);
+
+    const rCounts = {};
+    allRanks.forEach(v => rCounts[v] = (rCounts[v] || 0) + 1);
+    const sCounts = {};
+    allSuits.forEach(s => sCounts[s] = (sCounts[s] || 0) + 1);
+
+    const isPocket = hRanks[0] === hRanks[1];
+    const hasFlushDraw = Object.values(sCounts).some(n => n === 4) && (hSuits[0] === hSuits[1] || bSuits.filter(s => s === hSuits[0] || s === hSuits[1]).length >= 2);
+    const hasFlush = Object.values(sCounts).some(n => n >= 5);
+    const hasTripsOrBetter = Object.values(rCounts).some(n => n >= 3);
+    const pairCount = Object.values(rCounts).filter(n => n === 2).length;
+    const isTwoPair = pairCount >= 2;
+    const hitsBoard = hRanks.some(r => bRanks.includes(r));
+    const isTopPair = hitsBoard && hRanks.includes(bRanks[0]);
+    const isOverpair = isPocket && hRanks[0] > bRanks[0];
+
+    // Check rough open-ended straight draw (4 unique ranks within span of 3)
+    const uniq = Array.from(new Set(allRanks)).sort((a, b) => a - b);
+    let hasOESD = false;
+    for (let i = 0; i <= uniq.length - 4; i++) {
+      if (uniq[i + 3] - uniq[i] === 3) { hasOESD = true; break; }
+    }
+
+    const isDry = (bRanks[0] - bRanks[2] >= 5) && new Set(bSuits).size >= 2;
+    const handDesc = hasFlush ? '플러시 완성!'
+      : hasTripsOrBetter ? '셋/트리플'
+      : isTwoPair ? '투페어'
+      : isOverpair ? '오버페어'
+      : isTopPair ? '탑페어'
+      : hasFlushDraw && hasOESD ? '콤보 드로우(플러시+양차)'
+      : hasFlushDraw ? '플러시 드로우 (9 outs)'
+      : hasOESD ? '양차 스트레이트 드로우 (8 outs)'
+      : hitsBoard ? '미들/바텀 페어'
+      : (isPocket ? '언더페어' : '노페어(에어)');
+
+    const scenarioRoll = Math.random();
+    let sit = '', ans = 'check', f = [0, 80, 0, 20], why = '';
+
+    if (pos === 'BB' && scenarioRoll < 0.45) {
+      // OOP facing no bet as caller
+      sit = `상대 프리플랍 오픈 · BB 콜 · 내 선액션 (${handDesc})`;
+      ans = 'check';
+      f = [0, hasFlush || hasTripsOrBetter ? 80 : 94, 0, hasFlush || hasTripsOrBetter ? 20 : 6];
+      why = `BB 콜러 입장에선 ${handDesc}라도 OOP 선액션은 거의 대부분 체크로 레인지를 지키고 상대 C-bet에 대응하는 게 정석이에요.`;
+    } else if (scenarioRoll < 0.72) {
+      // Facing a 1/2-pot C-bet
+      const betLabel = Math.random() < 0.5 ? '1/3팟' : '2/3팟';
+      sit = `상대가 플랍 ${betLabel} 베팅 (${handDesc})`;
+      if (hasFlush || hasTripsOrBetter || isTwoPair) {
+        ans = 'raise';
+        f = [0, 0, 35, 65];
+        why = `${handDesc} 같은 매우 강한 핸드는 ${betLabel} 베팅에 레이즈(체크-레이즈)로 팟을 키우는 밸류 플레이가 유리해요.`;
+      } else if (isOverpair || isTopPair || hasFlushDraw || hasOESD) {
+        ans = 'call';
+        f = [0, 0, 76, 24];
+        why = `${handDesc}는 ${betLabel} 베팅 대비 충분한 승률/드로우 에퀴티가 있어 콜(일부 레이즈)이 +EV예요.`;
+      } else if (hitsBoard && betLabel === '1/3팟') {
+        ans = 'call';
+        f = [22, 0, 72, 6];
+        why = `작은 ${betLabel} 베팅에는 미들/바텀 페어라도 팟오즈가 좋아 한 번 콜로 버틸 수 있어요.`;
+      } else {
+        ans = 'fold';
+        f = [84, 0, 14, 2];
+        why = `${handDesc}는 ${betLabel} 베팅 상대로 역배당 부담이 크고 개선 확률도 낮아 깔끔하게 폴드해요.`;
+      }
+    } else {
+      // Checking back vs C-betting when checked to
+      sit = `상대 체크 · 내 액션 (${handDesc})`;
+      if (hasFlush || hasTripsOrBetter || isTwoPair || isOverpair || isTopPair) {
+        ans = 'raise';
+        f = [0, 22, 0, 78];
+        why = `${handDesc}는 밸류 베팅으로 약한 페어·드로우에게서 칩을 뽑아내기 좋은 상황이에요.`;
+      } else if (hasFlushDraw || hasOESD) {
+        ans = 'raise';
+        f = [0, 34, 0, 66];
+        why = `${handDesc}는 세미블러프 베팅으로 폴드 에퀴티와 에퀴티를 함께 챙기기 좋아요.`;
+      } else if (isDry && !hitsBoard) {
+        ans = 'raise';
+        f = [0, 42, 0, 58];
+        why = '드라이한 보드에서 에어 핸드는 작은 사이즈(1/3팟) C-bet으로 폴드를 유도하기 유리해요.';
+      } else {
+        ans = 'check';
+        f = [0, 76, 0, 24];
+        why = `연결/웨트 보드에서 ${handDesc}는 무리하게 베팅하기보다 체크 백으로 턴을 공짜로 보는 게 효율적이에요.`;
+      }
+    }
+
+    dynFlopCount += 1;
+    return {
+      id: `df_${Date.now()}_${dynFlopCount}`,
+      cat: 'flop',
+      c,
+      board,
+      pos,
+      stack,
+      game,
+      sit,
+      ans,
+      f,
+      why,
+      dyn: true
+    };
+  }
+
+  const SAMPLE_HANDS = [
+    {
+      id: 'sample_1',
+      sample: true,
+      c: ['As','Ks'],
+      pos: 'BTN',
+      stack: '100BB',
+      game: '6-Max',
+      action: '레이즈',
+      result: '복기필요',
+      source: 'live',
+      memo: '[예시] CO 오픈에 3-Bet. 플랍 A-8-3 투톤에서 C-bet 콜당함. 턴 베팅 사이즈 고민.',
+      ts: Date.now() - 86400000 * 2
+    },
+    {
+      id: 'sample_2',
+      sample: true,
+      c: ['9h','8h'],
+      pos: 'BB',
+      stack: '50BB',
+      game: '6-Max',
+      action: '체크',
+      result: '승리',
+      source: 'live',
+      memo: '[예시] SB 림프에 BB 체크! 플랍 양차 스트레이트 드로우 히트하고 턴에 메이드.',
+      ts: Date.now() - 86400000
+    }
+  ];
+
+  const HAND_PREFIX = 'hl_hand_';
+  const STAT_KEYS = { correct: 'hl_correct', total: 'hl_total', streak: 'hl_streak' };
+
+  let currentTab = 'quiz';
+  let quizMode = 'all';
+  let filterCat = 'all';
+  let filterPos = 'all';
+  let filterStack = 'all';
+  let filterSize = 'all';
+  let currentSpot = null;
+  let spotAnswered = false;
+  let lastSpotId = null;
+
+  let pickSlot = 0;
+  let pickedCards = [null, null];
+  let pickRank = 'A';
+  let pickSuit = 's';
+  let selPos = 'BTN';
+  let selAct = '레이즈';
+  let selRes = '복기필요';
+  let jFilter = 'all';
+  let street = 'flop';
+  let pendingDelId = null;
+
+  const $ = id => document.getElementById(id);
+
+  function suitObj(id) {
+    return SUITS.find(s => s.id === id) || SUITS[0];
+  }
+
+  function cardHTML(code, cls) {
+    if (!code || code.length < 2) return '';
+    const r = code[0];
+    const s = suitObj(code[1]);
+    return `<div class="playing-card ${cls || ''} ${s.red ? 'red' : 'black'}">
+      <div class="corner"><span>${r}</span><span class="corner-suit">${s.sym}</span></div>
+      <div class="center-suit">${s.sym}</div>
+    </div>`;
+  }
+
+  function showToast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2100);
+  }
+
+  function safeGet(k, fallback) {
+    try { const v = localStorage.getItem(k); return v === null ? fallback : v; } catch { return fallback; }
+  }
+  function safeSet(k, v) { try { localStorage.setItem(k, String(v)); } catch {} }
+  function safeDel(k) { try { localStorage.removeItem(k); } catch {} }
+
+  function loadStats() {
+    return {
+      correct: parseInt(safeGet(STAT_KEYS.correct, '0'), 10) || 0,
+      total: parseInt(safeGet(STAT_KEYS.total, '0'), 10) || 0,
+      streak: parseInt(safeGet(STAT_KEYS.streak, '0'), 10) || 0
+    };
+  }
+
+  function renderStats() {
+    const s = loadStats();
+    $('statAcc').textContent = s.total > 0 ? Math.round((s.correct / s.total) * 100) + '%' : '-';
+    $('statStreak').textContent = s.streak;
+  }
+
+  function loadSavedHands() {
+    const list = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(HAND_PREFIX)) {
+          try { const obj = JSON.parse(localStorage.getItem(k)); if (obj && obj.id) list.push(obj); } catch {}
+        }
+      }
+    } catch {}
+    list.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    return list;
+  }
+
+  function displayHands() {
+    const saved = loadSavedHands();
+    return saved.length > 0 ? saved : SAMPLE_HANDS;
+  }
+
+  function wrongSpotIds() {
+    const ids = new Set();
+    loadSavedHands().forEach(h => { if (h.spotId && h.result === '오답') ids.add(h.spotId); });
+    return Array.from(ids);
+  }
+
+  function updateBadges() {
+    $('wrongCount').textContent = wrongSpotIds().length;
+    const savedCount = loadSavedHands().length;
+    const badge = $('journalBadge');
+    if (savedCount > 0) { badge.textContent = savedCount; badge.style.display = 'inline-block'; }
+    else badge.style.display = 'none';
+  }
+
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.nav-btn').forEach(b => {
+      const on = b.dataset.tab === tab;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + tab));
+    if (tab === 'journal') renderHands();
+    if (tab === 'quiz' && !currentSpot) pickNextSpot();
+    try { sessionStorage.setItem('hl_tab', tab); } catch {}
+  }
+
+  document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+  // --- QUIZ ---
+  function hasActiveFilter() {
+    return filterCat !== 'all' || filterPos !== 'all' || filterStack !== 'all' || filterSize !== 'all';
+  }
+
+  function getPool() {
+    let base = SPOTS;
+    if (quizMode === 'wrong') {
+      const ids = wrongSpotIds();
+      base = SPOTS.filter(s => ids.includes(s.id));
+    }
+    return base.filter(s => {
+      if (filterCat !== 'all' && s.cat !== filterCat) return false;
+      if (filterPos !== 'all' && s.pos !== filterPos) return false;
+      if (filterStack !== 'all' && s.stack !== filterStack) return false;
+      if (filterSize !== 'all' && s.game !== filterSize) return false;
+      return true;
+    });
+  }
+
+  function syncPosOptionsForSize() {
+    const isHU = filterSize === '헤즈업';
+    const sel = $('fPos');
+    Array.from(sel.options).forEach(opt => {
+      if (['UTG','HJ','CO'].includes(opt.value)) {
+        opt.disabled = isHU;
+      }
+    });
+    if (isHU && ['UTG','HJ','CO'].includes(filterPos)) {
+      filterPos = 'all';
+      sel.value = 'all';
+      showToast('헤즈업은 BTN · SB · BB만 있어요');
+    }
+  }
+
+  function resetFilters() {
+    filterCat = 'all';
+    filterPos = 'all';
+    filterStack = 'all';
+    filterSize = 'all';
+    $('fPos').value = 'all';
+    $('fStack').value = 'all';
+    $('fSize').value = 'all';
+    syncPosOptionsForSize();
+    document.querySelectorAll('#catChips .pill-select').forEach(b => b.classList.toggle('active', b.dataset.cat === 'all'));
+    pickNextSpot();
+  }
+
+  function pickNextSpot() {
+    const pool = getPool();
+    $('btnResetFilters').style.display = hasActiveFilter() ? 'inline-block' : 'none';
+
+    // Mix in infinite unique dynamic Preflop (169 hands) and dynamic Flop (random 5-card deals) in normal quiz mode!
+    if (quizMode === 'all') {
+      if (filterCat === 'preflop' || (filterCat === 'all' && Math.random() < 0.55)) {
+        const dynSpot = genDynamicPreflop();
+        if (dynSpot) {
+          currentSpot = dynSpot;
+          lastSpotId = dynSpot.id;
+          spotAnswered = false;
+          $('matchMeta').textContent = `169개 전 핸드 랜덤 · 누적 ${usedDynKeys.size}개`;
+          renderCurrentSpot();
+          return;
+        }
+      } else if (filterCat === 'flop' || (filterCat === 'all' && Math.random() < 0.65)) {
+        const dfSpot = genDynamicFlop();
+        if (dfSpot) {
+          currentSpot = dfSpot;
+          lastSpotId = dfSpot.id;
+          spotAnswered = false;
+          $('matchMeta').textContent = `실시간 랜덤 플랍 생성 · 누적 ${dynFlopCount}판`;
+          renderCurrentSpot();
+          return;
+        }
+      }
+    }
+
+    $('matchMeta').textContent = `큐레이션/복기 조건 일치 ${pool.length}문제`;
+
+    if (pool.length === 0) {
+      currentSpot = null;
+      $('quizBody').style.display = 'none';
+      $('quizEmpty').style.display = 'block';
+      if (hasActiveFilter()) {
+        $('quizEmptyMsg').innerHTML = '선택한 유형·포지션·스택·인원 조합에<br>맞는 핸드가 아직 없어요.';
+        $('btnEmptyReset').style.display = 'inline-flex';
+      } else {
+        $('quizEmptyMsg').innerHTML = '아직 틀린 문제가 없어요.<br>전체 퀴즈에서 풀다가 헷갈리는 핸드가 자동으로 여기에 쌓여요!';
+        $('btnEmptyReset').style.display = 'none';
+      }
+      return;
+    }
+
+    let candidates = pool;
+    if (pool.length > 1 && lastSpotId) candidates = pool.filter(s => s.id !== lastSpotId);
+    currentSpot = candidates[Math.floor(Math.random() * candidates.length)];
+    lastSpotId = currentSpot.id;
+    spotAnswered = false;
+    renderCurrentSpot();
+  }
+
+  function renderCurrentSpot() {
+    $('quizBody').style.display = 'block';
+    $('quizEmpty').style.display = 'none';
+
+    let stageHTML = `<div class="stage-group"><span class="stage-caption">내 핸드</span><div class="card-row">${cardHTML(currentSpot.c[0], '')}${cardHTML(currentSpot.c[1], '')}</div></div>`;
+    if (currentSpot.board && currentSpot.board.length > 0) {
+      const bTitle = currentSpot.board.length === 4 ? 'TURN 보드' : (currentSpot.board.length === 5 ? 'RIVER 보드' : 'FLOP 보드');
+      stageHTML = `<div class="stage-group"><span class="stage-caption">${bTitle}</span><div class="card-row">${currentSpot.board.map(b => cardHTML(b, 'board')).join('')}</div></div>` + stageHTML;
+    }
+    $('quizCards').innerHTML = stageHTML;
+
+    // Dynamically switch action button labels for bet-sizing quiz!
+    const isSizing = currentSpot.cat === 'sizing';
+    const actBtns = document.querySelectorAll('#qActions .act-btn');
+    const lbls = isSizing
+      ? [
+          { ans: 'fold', ko: '체크', en: 'CHECK' },
+          { ans: 'check', ko: '1/3 팟', en: '33% BET' },
+          { ans: 'call', ko: '2/3 팟', en: '66% BET' },
+          { ans: 'raise', ko: '오버벳', en: '125%+ BET' }
+        ]
+      : [
+          { ans: 'fold', ko: '폴드', en: 'FOLD' },
+          { ans: 'check', ko: '체크', en: 'CHECK' },
+          { ans: 'call', ko: '콜', en: 'CALL' },
+          { ans: 'raise', ko: '레이즈', en: 'RAISE / BET' }
+        ];
+    actBtns.forEach((btn, i) => {
+      const l = lbls[i];
+      btn.dataset.ans = l.ans;
+      btn.innerHTML = `${l.ko}<small>${l.en}</small>`;
+      btn.disabled = false;
+      btn.classList.remove('chosen');
+    });
+
+    $('qPos').textContent = currentSpot.pos;
+    $('qStack').textContent = currentSpot.stack;
+    $('qGame').textContent = currentSpot.game;
+    $('qCatTag').textContent = CAT_MAP[currentSpot.cat] || '프리플랍';
+    $('qSit').textContent = currentSpot.sit;
+
+    const ex = $('qExtra');
+    if (currentSpot.extra) {
+      ex.textContent = currentSpot.extra;
+      ex.style.display = 'block';
+    } else {
+      ex.style.display = 'none';
+    }
+
+    const fb = $('qFeedback');
+    fb.classList.remove('show', 'ok', 'wrong');
+    $('btnFbSave').textContent = '기록장에 담기';
+    $('btnFbSave').disabled = false;
+  }
+
+  function answerSpot(choice) {
+    if (!currentSpot || spotAnswered) return;
+    spotAnswered = true;
+    const isOk = choice === currentSpot.ans;
+    const activeMap = currentSpot.cat === 'sizing' ? SIZE_LABEL_MAP : LABEL_MAP;
+
+    document.querySelectorAll('#qActions .act-btn').forEach(btn => {
+      btn.disabled = true;
+      if (btn.dataset.ans === choice) btn.classList.add('chosen');
+    });
+
+    const st = loadStats();
+    st.total += 1;
+    if (isOk) { st.correct += 1; st.streak += 1; } else { st.streak = 0; }
+    safeSet(STAT_KEYS.correct, st.correct);
+    safeSet(STAT_KEYS.total, st.total);
+    safeSet(STAT_KEYS.streak, st.streak);
+    renderStats();
+
+    if (!isOk) {
+      const hId = 'w_' + currentSpot.id;
+      const boardStr = currentSpot.board ? ` / 보드 ${currentSpot.board.join(' ')}` : '';
+      const entry = {
+        id: hId,
+        spotId: currentSpot.id,
+        c: currentSpot.c.slice(),
+        pos: currentSpot.pos,
+        stack: currentSpot.stack,
+        game: currentSpot.game,
+        action: activeMap[choice],
+        result: '오답',
+        source: 'quiz',
+        memo: `[${CAT_MAP[currentSpot.cat]} · ${currentSpot.game} · ${currentSpot.stack}${boardStr}] ${currentSpot.sit}\n내 선택: ${activeMap[choice]} / 추천: ${activeMap[currentSpot.ans]}\n${currentSpot.why}`,
+        ts: Date.now()
+      };
+      safeSet(HAND_PREFIX + hId, JSON.stringify(entry));
+      $('btnFbSave').textContent = '오답노트 자동 저장됨';
+      $('btnFbSave').disabled = true;
+      updateBadges();
+    } else if (quizMode === 'wrong') {
+      safeDel(HAND_PREFIX + 'w_' + currentSpot.id);
+      updateBadges();
+    }
+
+    const fb = $('qFeedback');
+    fb.classList.remove('ok', 'wrong');
+    fb.classList.add('show', isOk ? 'ok' : 'wrong');
+    $('fbVerdict').textContent = isOk ? '정답! 깔끔해요' : '아쉬워요 · 추천: ' + activeMap[currentSpot.ans];
+    $('fbTag').textContent = isOk && quizMode === 'wrong' ? '오답 졸업!' : `${currentSpot.pos} · ${currentSpot.stack}`;
+    $('fbReason').textContent = currentSpot.why;
+
+    const [pf, pk, pc, pr] = currentSpot.f.length === 4 ? currentSpot.f : [currentSpot.f[0], 0, currentSpot.f[1], currentSpot.f[2]];
+    $('fbFreqBar').innerHTML =
+      `<div style="width:${pf}%;background:var(--fold)"></div>` +
+      `<div style="width:${pk}%;background:var(--check)"></div>` +
+      `<div style="width:${pc}%;background:var(--call)"></div>` +
+      `<div style="width:${pr}%;background:var(--raise)"></div>`;
+    $('fbFreqLegend').innerHTML = currentSpot.cat === 'sizing'
+      ? `<span>체크 ${pf}%</span><span>1/3팟 ${pk}%</span><span>2/3팟 ${pc}%</span><span>오버벳 ${pr}%</span>`
+      : `<span>폴드 ${pf}%</span><span>체크 ${pk}%</span><span>콜 ${pc}%</span><span>레이즈 ${pr}%</span>`;
+  }
+
+  document.querySelectorAll('#qActions .act-btn').forEach(btn => btn.addEventListener('click', () => answerSpot(btn.dataset.ans)));
+  $('btnNextSpot').addEventListener('click', pickNextSpot);
+  $('btnFbNext').addEventListener('click', pickNextSpot);
+
+  $('btnFbSave').addEventListener('click', () => {
+    if (!currentSpot) return;
+    const id = 'q_' + Date.now();
+    const boardStr = currentSpot.board ? ` / 보드 ${currentSpot.board.join(' ')}` : '';
+    const entry = {
+      id,
+      spotId: currentSpot.id,
+      c: currentSpot.c.slice(),
+      pos: currentSpot.pos,
+      stack: currentSpot.stack,
+      game: currentSpot.game,
+      action: LABEL_MAP[currentSpot.ans],
+      result: '복기필요',
+      source: 'quiz',
+      memo: `[${CAT_MAP[currentSpot.cat]} · ${currentSpot.game} ${currentSpot.stack}${boardStr}] ${currentSpot.sit}\n${currentSpot.why}`,
+      ts: Date.now()
+    };
+    safeSet(HAND_PREFIX + id, JSON.stringify(entry));
+    $('btnFbSave').textContent = '기록장에 저장됨 ✓';
+    $('btnFbSave').disabled = true;
+    updateBadges();
+    showToast('기록장에 저장했어요');
+  });
+
+  document.querySelectorAll('[data-qmode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      quizMode = btn.dataset.qmode;
+      document.querySelectorAll('[data-qmode]').forEach(b => b.classList.toggle('active', b === btn));
+      pickNextSpot();
+    });
+  });
+
+  document.querySelectorAll('#catChips .pill-select').forEach(btn => {
+    btn.addEventListener('click', () => {
+      filterCat = btn.dataset.cat;
+      document.querySelectorAll('#catChips .pill-select').forEach(b => b.classList.toggle('active', b === btn));
+      pickNextSpot();
+    });
+  });
+
+  $('fPos').addEventListener('change', e => { filterPos = e.target.value; pickNextSpot(); });
+  $('fStack').addEventListener('change', e => { filterStack = e.target.value; pickNextSpot(); });
+  $('fSize').addEventListener('change', e => { filterSize = e.target.value; syncPosOptionsForSize(); pickNextSpot(); });
+  $('btnResetFilters').addEventListener('click', resetFilters);
+  $('btnEmptyReset').addEventListener('click', resetFilters);
+
+  // --- JOURNAL ---
+  function initPicker() {
+    $('rankGrid').innerHTML = RANKS.map(r => `<button type="button" class="chip-btn" data-rank="${r}">${r}</button>`).join('');
+    $('suitGrid').innerHTML = SUITS.map(s => `<button type="button" class="chip-btn ${s.red ? 'suit-red' : ''}" data-suit="${s.id}">${s.sym} ${s.name}</button>`).join('');
+    $('rankGrid').addEventListener('click', e => { const b = e.target.closest('[data-rank]'); if (!b) return; pickRank = b.dataset.rank; applyCardPick(); });
+    $('suitGrid').addEventListener('click', e => { const b = e.target.closest('[data-suit]'); if (!b) return; pickSuit = b.dataset.suit; applyCardPick(); });
+    $('slot0').addEventListener('click', () => openPicker(0));
+    $('slot1').addEventListener('click', () => openPicker(1));
+
+    $('posChips').innerHTML = POSITIONS.map(p => `<button type="button" class="pill-select ${p === selPos ? 'active' : ''}" data-pos="${p}">${p}</button>`).join('');
+    $('actChips').innerHTML = ACTIONS.map(a => `<button type="button" class="pill-select ${a === selAct ? 'active' : ''}" data-act="${a}">${a}</button>`).join('');
+    $('resChips').innerHTML = RESULTS.map(r => `<button type="button" class="pill-select ${r === selRes ? 'active' : ''}" data-res="${r}">${r}</button>`).join('');
+
+    $('posChips').addEventListener('click', e => { const b = e.target.closest('[data-pos]'); if (!b) return; selPos = b.dataset.pos; document.querySelectorAll('#posChips .pill-select').forEach(x => x.classList.toggle('active', x === b)); });
+    $('actChips').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; selAct = b.dataset.act; document.querySelectorAll('#actChips .pill-select').forEach(x => x.classList.toggle('active', x === b)); });
+    $('resChips').addEventListener('click', e => { const b = e.target.closest('[data-res]'); if (!b) return; selRes = b.dataset.res; document.querySelectorAll('#resChips .pill-select').forEach(x => x.classList.toggle('active', x === b)); });
+  }
+
+  function openPicker(slot) {
+    pickSlot = slot;
+    $('slot0').classList.toggle('active', slot === 0);
+    $('slot1').classList.toggle('active', slot === 1);
+    const cur = pickedCards[slot];
+    if (cur) { pickRank = cur[0]; pickSuit = cur[1]; }
+    syncPickerHighlight();
+    $('cardPicker').classList.add('show');
+  }
+
+  function syncPickerHighlight() {
+    document.querySelectorAll('#rankGrid .chip-btn').forEach(x => x.classList.toggle('active', x.dataset.rank === pickRank));
+    document.querySelectorAll('#suitGrid .chip-btn').forEach(x => x.classList.toggle('active', x.dataset.suit === pickSuit));
+  }
+
+  function applyCardPick() {
+    const code = pickRank + pickSuit;
+    const other = pickedCards[pickSlot === 0 ? 1 : 0];
+    if (other === code) { showToast('같은 카드는 중복 선택할 수 없어요'); return; }
+    pickedCards[pickSlot] = code;
+    renderSlots();
+    syncPickerHighlight();
+    if (pickSlot === 0 && !pickedCards[1]) {
+      pickSlot = 1;
+      $('slot0').classList.remove('active');
+      $('slot1').classList.add('active');
+    }
+  }
+
+  function renderSlots() {
+    [0, 1].forEach(i => {
+      const el = $('slot' + i);
+      if (pickedCards[i]) {
+        el.innerHTML = cardHTML(pickedCards[i], '').replace('class="playing-card ', 'style="width:64px;height:92px;padding:5px 7px" class="playing-card ');
+        el.classList.add('filled');
+      } else {
+        el.textContent = (i + 1) + '번';
+        el.classList.remove('filled');
+      }
+    });
+  }
+
+  $('btnRandomHand').addEventListener('click', () => {
+    const deck = [];
+    RANKS.forEach(r => SUITS.forEach(s => deck.push(r + s.id)));
+    const a = deck.splice(Math.floor(Math.random() * deck.length), 1)[0];
+    const b = deck.splice(Math.floor(Math.random() * deck.length), 1)[0];
+    pickedCards = [a, b];
+    renderSlots();
+    $('cardPicker').classList.remove('show');
+    $('slot0').classList.remove('active');
+    $('slot1').classList.remove('active');
+  });
+
+  $('btnClearForm').addEventListener('click', () => {
+    pickedCards = [null, null];
+    $('handMemo').value = '';
+    renderSlots();
+    $('cardPicker').classList.remove('show');
+    $('slot0').classList.remove('active');
+    $('slot1').classList.remove('active');
+  });
+
+  $('handForm').addEventListener('submit', e => {
+    e.preventDefault();
+    if (!pickedCards[0] || !pickedCards[1]) {
+      showToast('내 카드 2장을 선택해 주세요');
+      openPicker(!pickedCards[0] ? 0 : 1);
+      return;
+    }
+    const id = 'h_' + Date.now();
+    const entry = {
+      id,
+      c: pickedCards.slice(),
+      pos: selPos,
+      stack: $('jStack').value,
+      game: $('jSize').value,
+      action: selAct,
+      result: selRes,
+      source: 'live',
+      memo: $('handMemo').value.trim(),
+      ts: Date.now()
+    };
+    safeSet(HAND_PREFIX + id, JSON.stringify(entry));
+    pickedCards = [null, null];
+    $('handMemo').value = '';
+    renderSlots();
+    $('cardPicker').classList.remove('show');
+    updateBadges();
+    renderHands();
+    showToast('핸드 기록이 저장됐어요 ✓');
+  });
+
+  document.querySelectorAll('[data-jfilter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      jFilter = btn.dataset.jfilter;
+      document.querySelectorAll('[data-jfilter]').forEach(b => b.classList.toggle('active', b === btn));
+      renderHands();
+    });
+  });
+
+  function formatDate(ts) {
+    const d = new Date(ts);
+    return `${String(d.getMonth() + 1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  }
+
+  function renderHands() {
+    const all = displayHands();
+    const filtered = all.filter(h => {
+      if (jFilter === 'review') return h.result === '오답' || h.result === '복기필요';
+      if (jFilter === 'live') return h.source !== 'quiz';
+      return true;
+    });
+    $('handCount').textContent = filtered.length;
+    if (filtered.length === 0) {
+      $('handList').innerHTML = `<div class="empty-state">조건에 맞는 기록이 없어요.</div>`;
+      return;
+    }
+    $('handList').innerHTML = filtered.map(h => {
+      const bCls = h.result === '승리' ? 'win' : (h.result === '패배' ? 'lose' : (h.result === '오답' ? 'wrong' : 'review'));
+      const memoEsc = (h.memo || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const metaParts = [h.pos, h.stack, h.game].filter(Boolean).join(' · ');
+      return `<article class="hand-item">
+        <div class="hand-pair">${cardHTML(h.c[0], 'sm')}${cardHTML(h.c[1], 'sm')}</div>
+        <div class="hand-body">
+          <div class="hand-top">
+            <span class="hand-title">${metaParts} · ${h.action}</span>
+            <span class="hand-badge ${bCls}">${h.result}</span>
+          </div>
+          ${memoEsc ? `<p class="hand-memo">${memoEsc}</p>` : ''}
+          <div class="hand-foot">
+            <span>${h.sample ? '예시 데이터' : formatDate(h.ts)}</span>
+            ${h.sample ? '' : `<button type="button" class="text-btn danger" data-del="${h.id}">삭제</button>`}
+          </div>
+        </div>
+      </article>`;
+    }).join('');
+  }
+
+  $('handList').addEventListener('click', e => {
+    const b = e.target.closest('[data-del]');
+    if (!b) return;
+    pendingDelId = b.dataset.del;
+    $('delModal').classList.add('show');
+  });
+  $('btnDelCancel').addEventListener('click', () => { pendingDelId = null; $('delModal').classList.remove('show'); });
+  $('btnDelOk').addEventListener('click', () => {
+    if (pendingDelId) { safeDel(HAND_PREFIX + pendingDelId); pendingDelId = null; updateBadges(); renderHands(); showToast('삭제했어요'); }
+    $('delModal').classList.remove('show');
+  });
+
+  // --- POT ODDS ---
+  function initCalc() {
+    $('drawPresets').innerHTML = PRESETS.map(p => `<button type="button" class="pill-select" data-outs="${p.outs}">${p.label}</button>`).join('');
+    $('drawPresets').addEventListener('click', e => { const b = e.target.closest('[data-outs]'); if (!b) return; $('inOuts').value = b.dataset.outs; calcOdds(); });
+    document.querySelectorAll('[data-street]').forEach(b => {
+      b.addEventListener('click', () => {
+        street = b.dataset.street;
+        document.querySelectorAll('[data-street]').forEach(x => x.classList.toggle('active', x === b));
+        calcOdds();
+      });
+    });
+    ['inPot', 'inCall', 'inOuts'].forEach(id => $(id).addEventListener('input', calcOdds));
+    calcOdds();
+  }
+
+  function calcOdds() {
+    const pot = Math.max(0, parseFloat($('inPot').value) || 0);
+    const call = Math.max(0, parseFloat($('inCall').value) || 0);
+    const outs = Math.max(0, Math.min(25, parseInt($('inOuts').value, 10) || 0));
+    const req = (pot + call) > 0 ? (call / (pot + call)) * 100 : 0;
+    const ratio = call > 0 ? (pot / call) : 0;
+    let eq = 0, ruleTxt = '';
+    if (street === 'flop') {
+      const miss = ((47 - Math.min(outs, 47)) / 47) * ((46 - Math.min(outs, 46)) / 46);
+      eq = (1 - miss) * 100;
+      ruleTxt = `×4 법칙 약 ${Math.min(100, outs * 4)}%`;
+      $('outStreetSub').textContent = '턴+리버(2장) 기준';
+    } else {
+      eq = (Math.min(outs, 46) / 46) * 100;
+      ruleTxt = `×2 법칙 약 ${Math.min(100, outs * 2)}%`;
+      $('outStreetSub').textContent = '리버(1장) 기준';
+    }
+    $('outReq').textContent = req.toFixed(1) + '%';
+    $('outRatio').textContent = call > 0 ? `${ratio.toFixed(1)} : 1` : '-';
+    $('outEq').textContent = eq.toFixed(1) + '%';
+    $('outsRule').textContent = ruleTxt;
+    const diff = eq - req;
+    const fill = $('eqFill');
+    fill.style.width = Math.min(100, eq).toFixed(1) + '%';
+    fill.style.background = diff >= 0 ? 'var(--good)' : 'var(--bad)';
+    $('eqMarker').style.left = Math.min(99, Math.max(0, req)).toFixed(1) + '%';
+    const banner = $('evBanner');
+    if (call === 0) {
+      banner.className = 'ev-banner good';
+      banner.textContent = '콜 금액이 0이면 무료 카드! 그대로 체크하세요.';
+    } else if (diff >= 0) {
+      banner.className = 'ev-banner good';
+      banner.textContent = `+EV · 콜 유리 (+${diff.toFixed(1)}%p)`;
+    } else {
+      banner.className = 'ev-banner bad';
+      banner.textContent = `-EV · 폴드 유리 (${diff.toFixed(1)}%p, 임플라이드 오즈 없으면 패스)`;
+    }
+    return { pot, call, outs, req, eq, diff, street };
+  }
+
+  $('btnSendCalcToJournal').addEventListener('click', () => {
+    const r = calcOdds();
+    const stName = r.street === 'flop' ? '플랍(2장)' : '턴(1장)';
+    const verdict = r.diff >= 0 ? '+EV 콜 유리' : '-EV 폴드 유리';
+    $('handMemo').value = `[팟오즈 계산 · ${stName}]\n팟 ${r.pot.toLocaleString()} / 콜 ${r.call.toLocaleString()} / 아웃츠 ${r.outs}장\n필요 승률 ${r.req.toFixed(1)}% vs 내 승률 ${r.eq.toFixed(1)}% (${verdict})`;
+    selAct = r.call === 0 ? '체크' : (r.diff >= 0 ? '콜' : '폴드');
+    selRes = '복기필요';
+    document.querySelectorAll('#actChips .pill-select').forEach(x => x.classList.toggle('active', x.dataset.act === selAct));
+    document.querySelectorAll('#resChips .pill-select').forEach(x => x.classList.toggle('active', x.dataset.res === selRes));
+    switchTab('journal');
+    showToast('계산 결과를 기록장에 채웠어요');
+  });
+
+  // Verified public domestic Hold'em events (as of 2026-12-30 search)
+  const EVENTS = [
+    { status: 'live', statusTxt: '진행 중', title: 'WPL 10th THE HOLDEM MASTERS', date: '2026.12.07 ~ 2027.01.03 (본대회 12.30~1.03)', place: '서울 광진 · 야자수 서울센터', prize: '총상금 9억 GTD', desc: 'DAY1 및 파이널 일정 진행 중. 세부 일정은 WPL 공식 공지 확인.', url: 'https://apislive.com/tournaments/korea/' },
+    { status: 'live', statusTxt: '진행 중', title: '파이널나인 토너먼트 12월', date: '2026.12.01 ~ 2026.12.31', place: '전국 파이널나인 지점', prize: '총상금 1억 8,820만 원', desc: '브랜드 매장 월간 토너먼트 17개 이벤트.', url: 'https://apislive.com/tournaments/korea/' },
+    { status: 'upcoming', statusTxt: '예정', title: 'SPS 2nd Challenge', date: '2027.01.02', place: '서울 강남', prize: '총 GTD 1억 원', desc: 'Special Poker Series 2차 챌린지.', url: 'https://apislive.com/tournaments/korea/' },
+    { status: 'upcoming', statusTxt: '예정', title: '제8회 슈퍼컵 제주 (SUPER CUP JEJU)', date: '2027.01.10 ~ 2027.01.17', place: '메종글래드 제주 컨벤션홀', prize: '총상금 8억 원 (메인 4억)', desc: '세부 일정은 주최 측 발표 예정.', url: 'https://apislive.com/tournaments/korea/' },
+    { status: 'upcoming', statusTxt: '예정', title: 'APS × 풀팟 챔피언십 Ⅲ in Seoul', date: '2027.01.15 ~ 2027.01.17', place: '서울 강남 · 뉴스톤 아레나', prize: '총상금 5억 3,000만 원', desc: '오프라인 DAY-1(1/15~16) → 결승(1/17).', url: 'https://apislive.com/tournaments/korea/' },
+    { status: 'upcoming', statusTxt: '예정', title: '제7회 HPT (한게임 포커 투어)', date: '2027.01.28 ~ 2027.01.31', place: '서울 종로 · HW 컨벤션센터 그랜드볼룸', prize: '총상금 18억 원 (메인 17억)', desc: '빗썸 주최 · 한게임 로얄홀덤 후원. 온라인 새틀라이트(~1/29).', url: 'https://apislive.com/tournaments/korea/' },
+    { status: 'upcoming', statusTxt: '예정', title: 'RUNNER ONE POKER SERIES SEASON 2', date: '2027.02.25 ~ 2027.03.07', place: '서울 구로 · G-STADIUM', prize: '총 GTD 20억 원', desc: '15개 이벤트 예정. 상세 일정 2027년 1월 공개.', url: 'https://apislive.com/tournaments/korea/' }
+  ];
+
+  const ARTICLES = [
+    { src: '연합뉴스', date: '2026.12.03', title: "'홀덤 대회' 위장 도박장 적발…참가비가 '판돈'", desc: '부산·울산·경남 가맹 펍 44곳 연계 변종 대회 적발. 참가비로 상금을 조성하는 구조의 법적 위험성 주의.', url: 'https://www.yna.co.kr/view/MYH20261203020500038' },
+    { src: '헤럴드경제', date: '2026.12.09', title: '스포츠가 된 포커…그래도 홀덤펍은 노름판이 됐다', desc: '마인드 스포츠로서의 포커와 국내 불법 환전·시드권 거래 단속 현황을 구분해 짚은 기획 보도.', url: 'https://biz.heraldcorp.com/article/10963509' },
+    { src: '러너펍 매거진', date: '2026.11.27', title: '홀덤펍 시장은 어디까지 왔나 (공정위 가맹 브랜드 추이)', desc: '공정위 정보공개서 등록 홀덤 가맹 브랜드가 2025~2026.9 사이 7곳 신규 등록되며 프랜차이즈화 진행 중.', url: 'https://runnerpub.com/magazine/holdem-pub-market-history/' }
+  ];
+
+  const PUBS = [
+    { id: 'pub_runner', name: '러너펍', sub: '프랜차이즈 · 전국 가맹 66곳+ 운영 (선릉·강남·홍대 등)', def: 'mid' },
+    { id: 'pub_final9', name: '파이널나인', sub: '전국 월간 토너먼트 운영 지점', def: 'mid' },
+    { id: 'pub_yajasu', name: '야자수 서울센터', sub: '서울 광진구 · WPL 마스터스 대회장', def: 'full' },
+    { id: 'pub_gstadium', name: 'G-STADIUM 서울', sub: '서울 구로구 · R1 시리즈 대회장', def: 'free' },
+    { id: 'pub_focuson', name: '포커스온', sub: '부산 서면·창원 상남 등 영남권 지점', def: 'free' },
+    { id: 'pub_aces', name: "ACE's 홀덤 신촌점", sub: '서울 서대문구 · ORCA 시리즈 개최', def: 'mid' }
+  ];
+
+  const CROWD_LABELS = [
+    { id: 'free', label: '여유' },
+    { id: 'mid', label: '보통' },
+    { id: 'full', label: '만석' },
+    { id: 'closed', label: '마감' }
+  ];
+
+  const PUB_PREFIX = 'hl_pub_';
+
+  function initNews() {
+    $('eventList').innerHTML = EVENTS.map(ev => `<article class="event-card">
+      <div class="event-head">
+        <span class="event-title">${ev.title}</span>
+        <span class="status-pill ${ev.status}">${ev.statusTxt}</span>
+      </div>
+      <p class="event-meta">${ev.date} · ${ev.place} · ${ev.prize}</p>
+      <p class="event-desc">${ev.desc}</p>
+      <a class="event-link" href="${ev.url}" target="_blank" rel="noopener">공식/상세 일정 보기 ↗</a>
+    </article>`).join('');
+
+    $('articleList').innerHTML = ARTICLES.map(ar => `<article class="event-card">
+      <div class="event-head">
+        <span class="event-title">${ar.title}</span>
+        <span class="status-pill news">${ar.src}</span>
+      </div>
+      <p class="event-meta">${ar.date}</p>
+      <p class="event-desc">${ar.desc}</p>
+      <a class="event-link" href="${ar.url}" target="_blank" rel="noopener">기사 원문 보기 ↗</a>
+    </article>`).join('');
+
+    document.querySelectorAll('[data-nmode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const m = btn.dataset.nmode;
+        document.querySelectorAll('[data-nmode]').forEach(b => b.classList.toggle('active', b === btn));
+        $('newsEventsPane').style.display = m === 'events' ? 'block' : 'none';
+        $('newsArticlesPane').style.display = m === 'news' ? 'block' : 'none';
+        $('newsPubsPane').style.display = m === 'pubs' ? 'block' : 'none';
+      });
+    });
+
+    $('pubList').addEventListener('click', e => {
+      const b = e.target.closest('[data-pub]');
+      if (!b) return;
+      const pubId = b.dataset.pub;
+      const status = b.dataset.status;
+      safeSet(PUB_PREFIX + pubId, JSON.stringify({ status, ts: Date.now() }));
+      renderPubs();
+      showToast('현황 제보가 반영됐어요!');
+    });
+
+    renderPubs();
+  }
+
+  function renderPubs() {
+    $('pubList').innerHTML = PUBS.map(p => {
+      let saved = null;
+      try {
+        const raw = localStorage.getItem(PUB_PREFIX + p.id);
+        if (raw) saved = JSON.parse(raw);
+      } catch {}
+      const cur = saved && saved.status ? saved.status : p.def;
+      const footTxt = saved && saved.ts
+        ? `내 제보 저장 · ${formatDate(saved.ts)}`
+        : '예시 상태 (버튼 눌러 직접 변경 가능)';
+      return `<article class="pub-card">
+        <div class="pub-head">
+          <span class="pub-name">${p.name}</span>
+        </div>
+        <p class="pub-sub">${p.sub}</p>
+        <div class="crowd-row">
+          ${CROWD_LABELS.map(c => `<button type="button" class="crowd-btn ${c.id} ${cur === c.id ? 'active' : ''}" data-pub="${p.id}" data-status="${c.id}">${c.label}</button>`).join('')}
+        </div>
+        <div class="pub-foot">${footTxt}</div>
+      </article>`;
+    }).join('');
+  }
+
+  const HAND_RANKS = [
+    { n: 1, ko: '로얄 플러시', en: 'ROYAL FLUSH', c: ['As','Ks','Qs','Js','Ts'], desc: '같은 무늬의 A-K-Q-J-10. 가장 강한 족보예요.' },
+    { n: 2, ko: '스트레이트 플러시', en: 'STRAIGHT FLUSH', c: ['9h','8h','7h','6h','5h'], desc: '같은 무늬로 숫자 5장이 연속되는 족보.' },
+    { n: 3, ko: '포카드 (쿼즈)', en: 'FOUR OF A KIND', c: ['Kd','Kc','Kh','Ks','4d'], desc: '같은 숫자 4장 + 키커 1장.' },
+    { n: 4, ko: '풀하우스', en: 'FULL HOUSE', c: ['Qs','Qh','Qd','7c','7s'], desc: '트리플(3장) + 원페어(2장). 같은 풀하우스면 트리플 숫자가 높은 쪽 승!' },
+    { n: 5, ko: '플러시', en: 'FLUSH', c: ['Ac','Jc','8c','4c','2c'], desc: '숫자와 상관없이 같은 무늬 5장. 높은 숫자부터 비교해요.' },
+    { n: 6, ko: '스트레이트', en: 'STRAIGHT', c: ['Td','9c','8s','7h','6d'], desc: '무늬와 상관없이 연속된 숫자 5장 (A-2-3-4-5도 가능).' },
+    { n: 7, ko: '트리플 (셋/트립스)', en: 'THREE OF A KIND', c: ['8s','8d','8h','Ac','5s'], desc: '같은 숫자 3장 + 나머지 2장.' },
+    { n: 8, ko: '투페어', en: 'TWO PAIR', c: ['Ah','As','9d','9c','Kh'], desc: '페어가 2개. 높은 페어 → 낮은 페어 → 키커 순 비교.' },
+    { n: 9, ko: '원페어', en: 'ONE PAIR', c: ['Jh','Jc','As','8d','3c'], desc: '같은 숫자 2장 + 나머지 3장(키커).' },
+    { n: 10, ko: '하이카드 (노페어)', en: 'HIGH CARD', c: ['As','Kd','9c','6h','2s'], desc: '아무 족보도 없을 때 가장 높은 카드 5장으로 비교해요.' }
+  ];
+
+  const SIZING_GUIDE = [
+    { n: 'PRE', ko: '프리플랍 오픈', en: '2 ~ 3 BB', desc: '6-Max 100BB는 2.5BB, 9-Max는 2.5~3BB, 토너/숏스택(30BB 이하)은 2~2.2BB 미니레이즈가 표준이에요. 3-Bet은 IP 약 3배, OOP 약 4배!' },
+    { n: '33%', ko: '1/3 팟 (작은 C-bet)', en: 'MDF ~75%', desc: 'A-7-2, K-8-3 레인보우처럼 프리플랍 어그레서에게 유리한 드라이 보드. 넓은 레인지로 자주, 싸게 압박할 때 써요.' },
+    { n: '50%', ko: '1/2 팟 (표준 베팅)', en: 'MDF ~67%', desc: '보드가 중간 정도 연결됐거나, 적당히 밸류를 뽑으면서 상대의 약한 드로우를 견제할 때 가장 무난한 사이즈.' },
+    { n: '66%+', ko: '2/3 ~ 3/4 팟 (큰 베팅)', en: 'MDF ~57~60%', desc: '9-8-7, K-8-7 투톤처럼 드로우가 많은 웨트 보드. 탑페어·셋·강한 드로우로 팟을 키우고 드로우에 비싼 가격을 매겨요.' },
+    { n: '125%+', ko: '오버벳 (1.25~1.5팟)', en: 'MDF ~40~44%', desc: '턴/리버에서 내 레인지의 넛(최상위 족보) 비율이 상대를 압도할 때! 초강력 밸류 + 블러프를 양극화해 써요.' },
+    { n: 'CHK', ko: '체크 (0%)', en: 'POT CONTROL', desc: 'T-9-8처럼 BB 콜 레인지와 강하게 맞는 보드나, 미들페어·쇼다운 밸류가 있는 핸드는 체크로 팟 크기를 조절해요.' }
+  ];
+
+  function initRanks() {
+    $('rankList').innerHTML = HAND_RANKS.map(r => `<article class="rank-card">
+      <div class="rank-head">
+        <div><span class="rank-num">#${r.n}</span><span class="rank-name">${r.ko}</span></div>
+        <span class="rank-en">${r.en}</span>
+      </div>
+      <div class="rank-cards">${r.c.map(code => cardHTML(code, 'sm')).join('')}</div>
+      <p class="rank-desc">${r.desc}</p>
+    </article>`).join('');
+
+    $('sizingList').innerHTML = SIZING_GUIDE.map(s => `<article class="rank-card">
+      <div class="rank-head">
+        <div><span class="rank-num">${s.n}</span><span class="rank-name">${s.ko}</span></div>
+        <span class="rank-en">${s.en}</span>
+      </div>
+      <p class="rank-desc">${s.desc}</p>
+    </article>`).join('');
+
+    document.querySelectorAll('[data-cmode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const m = btn.dataset.cmode;
+        document.querySelectorAll('[data-cmode]').forEach(b => b.classList.toggle('active', b === btn));
+        $('calcOddsPane').style.display = m === 'odds' ? 'block' : 'none';
+        $('calcRanksPane').style.display = m === 'ranks' ? 'block' : 'none';
+        $('calcSizingPane').style.display = m === 'sizing' ? 'block' : 'none';
+        $('streetSeg').style.display = m === 'odds' ? 'inline-flex' : 'none';
+      });
+    });
+  }
+
+  const I18N = {
+    ko: {
+      sub: '홀덤랩', acc: '정답률', streak: '연속',
+      nav: ['퀴즈','기록장','오즈·족보','대회·펍'],
+      qAll: '전체 퀴즈', qWrong: '오답 복기', next: '다음 핸드 ↻',
+      cats: ['전체 유형','프리플랍','플랍','벳사이징','토너 ICM'],
+      fPos: '포지션', fStack: '유효 스택', fSize: '테이블 인원', all: '전체',
+      acts: ['폴드','체크','콜','레이즈'],
+      sizeActs: ['체크','1/3 팟','2/3 팟','오버벳'],
+      nextQ: '다음 문제', saveQ: '기록장에 담기',
+      jTitle: '10초 핸드 기록', jClear: '비우기', jRand: '랜덤', jSave: '핸드 기록 저장',
+      jFilters: ['전체','오답·복기','실전'],
+      cTabs: ['팟오즈','기본 족보','벳사이징'],
+      pot: '현재 팟 (상대 베팅 포함)', callAmt: '내 콜 금액', outs: '내 아웃츠 (Outs)',
+      req: '필요 승률 (팟오즈)', eq: '내 실제 승률', sendCalc: '계산 결과 → 핸드 기록장에 저장',
+      nTabs: ['대회 일정','뉴스','펍 현황판'],
+      crowd: ['여유','보통','만석','마감'],
+      footer: '홀덤랩(HOLD\'EM LAB)은 텍사스 홀덤의 확률·전략 학습, 공개 대회 일정 정리 및 커뮤니티 정보 공유를 목적으로 하며, 도박·현금 환전·시드권 거래·사설 대회 알선과 무관합니다.'
+    },
+    en: {
+      sub: 'Trainer', acc: 'Acc', streak: 'Streak',
+      nav: ['Quiz','Journal','Odds·Hand','Events'],
+      qAll: 'All Quiz', qWrong: 'Review', next: 'Next ↻',
+      cats: ['All','Preflop','Flop','Bet Size','ICM'],
+      fPos: 'Position', fStack: 'Stack', fSize: 'Table', all: 'All',
+      acts: ['Fold','Check','Call','Raise'],
+      sizeActs: ['Check','1/3 Pot','2/3 Pot','Overbet'],
+      nextQ: 'Next Hand', saveQ: 'Save Hand',
+      jTitle: '10s Hand Log', jClear: 'Clear', jRand: 'Random', jSave: 'Save Hand Log',
+      jFilters: ['All','Review','Live'],
+      cTabs: ['Pot Odds','Rankings','Bet Size'],
+      pot: 'Current Pot (incl. bet)', callAmt: 'Amount to Call', outs: 'Your Outs',
+      req: 'Required Equity', eq: 'Actual Equity', sendCalc: 'Send Result → Hand Journal',
+      nTabs: ['Tournaments','News','Pub Crowd'],
+      crowd: ['Open','Normal','Full','Closed'],
+      footer: 'HOLD\'EM LAB is for Texas Hold\'em probability/strategy study, public schedule info, and community notes only. No gambling, cash-out, or seat brokerage.'
+    },
+    'zh-TW': {
+      sub: '德州實驗室', acc: '勝率', streak: '連勝',
+      nav: ['測驗','紀錄','賠率·牌型','賽事'],
+      qAll: '全部題庫', qWrong: '錯題複習', next: '下一手 ↻',
+      cats: ['全部','翻前','翻牌','下注尺度','ICM'],
+      fPos: '位置', fStack: '有效籌碼', fSize: '桌數', all: '全部',
+      acts: ['棄牌','過牌','跟注','加注'],
+      sizeActs: ['過牌','1/3 底池','2/3 底池','超池'],
+      nextQ: '下一題', saveQ: '存入紀錄',
+      jTitle: '10秒手牌紀錄', jClear: '清除', jRand: '隨機', jSave: '儲存手牌紀錄',
+      jFilters: ['全部','複習','實戰'],
+      cTabs: ['底池賠率','牌型大小','下注尺度'],
+      pot: '目前底池 (含對手下注)', callAmt: '跟注金額', outs: '出路 (Outs)',
+      req: '所需勝率', eq: '實際勝率', sendCalc: '儲存計算結果 → 手牌紀錄',
+      nTabs: ['賽事行程','新聞','協會即時'],
+      crowd: ['空閒','適中','客滿','結束'],
+      footer: 'HOLD\'EM LAB 僅供德州撲克機率策略學習、公開賽事資訊與交流使用，無任何賭博、兌換或仲介行為。'
+    },
+    'zh-CN': {
+      sub: '德州实验室', acc: '胜率', streak: '连胜',
+      nav: ['测验','记录','赔率·牌型','赛事'],
+      qAll: '全部题库', qWrong: '错题复习', next: '下一手 ↻',
+      cats: ['全部','翻前','翻牌','下注尺度','ICM'],
+      fPos: '位置', fStack: '有效筹码', fSize: '人数', all: '全部',
+      acts: ['弃牌','过牌','跟注','加注'],
+      sizeActs: ['过牌','1/3 底池','2/3 底池','超池'],
+      nextQ: '下一题', saveQ: '存入记录',
+      jTitle: '10秒手牌记录', jClear: '清空', jRand: '随机', jSave: '保存手牌记录',
+      jFilters: ['全部','复习','实战'],
+      cTabs: ['底池赔率','牌型大小','下注尺度'],
+      pot: '当前底池 (含对手下注)', callAmt: '跟注金额', outs: '补牌 (Outs)',
+      req: '所需胜率', eq: '实际胜率', sendCalc: '保存计算结果 → 手牌记录',
+      nTabs: ['赛事日程','资讯','俱乐部'],
+      crowd: ['宽松','适中','满员','打烊'],
+      footer: 'HOLD\'EM LAB 仅供德州扑克概率策略学习与公开赛事资讯整理，不涉及任何赌博或资金兑换。'
+    },
+    ja: {
+      sub: 'ホールデムラボ', acc: '正解率', streak: '連続',
+      nav: ['クイズ','記録','オッズ·役','大会'],
+      qAll: '全クイズ', qWrong: '復習', next: '次の手 ↻',
+      cats: ['すべて','プリフロ','フロップ','ベット額','ICM'],
+      fPos: 'ポジション', fStack: 'スタック', fSize: '人数', all: 'すべて',
+      acts: ['フォールド','チェック','コール','レイズ'],
+      sizeActs: ['チェック','1/3 ポット','2/3 ポット','オーバー'],
+      nextQ: '次の問題', saveQ: '記録に保存',
+      jTitle: '10秒ハンド記録', jClear: 'クリア', jRand: 'ランダム', jSave: '記録を保存',
+      jFilters: ['すべて','復習','実戦'],
+      cTabs: ['オッズ','役一覧','ベット額'],
+      pot: '現在のポット (相手込)', callAmt: 'コール額', outs: 'アウツ (Outs)',
+      req: '必要勝率', eq: '実際勝率', sendCalc: '計算結果 → ハンド記録へ',
+      nTabs: ['大会日程','ニュース','店舗状況'],
+      crowd: ['空き','普通','満席','終了'],
+      footer: 'HOLD\'EM LABはポーカーの確率・戦略学習および公開大会情報の整理のみを目的としています。'
+    },
+    vi: {
+      sub: 'Hold\'em Lab', acc: 'Tỷ lệ', streak: 'Chuỗi',
+      nav: ['Quiz','Nhật ký','Odds·Bài','Giải đấu'],
+      qAll: 'Tất cả', qWrong: 'Ôn sai', next: 'Ván sau ↻',
+      cats: ['Tất cả','Preflop','Flop','Cỡ bet','ICM'],
+      fPos: 'Vị trí', fStack: 'Stack', fSize: 'Số người', all: 'Tất cả',
+      acts: ['Bỏ bài','Xem','Theo','Tố'],
+      sizeActs: ['Xem','1/3 Pot','2/3 Pot','Overbet'],
+      nextQ: 'Câu tiếp', saveQ: 'Lưu ván',
+      jTitle: 'Ghi ván 10 giây', jClear: 'Xóa', jRand: 'Ngẫu nhiên', jSave: 'Lưu nhật ký',
+      jFilters: ['Tất cả','Ôn lại','Thực tế'],
+      cTabs: ['Pot Odds','Thứ hạng','Cỡ bet'],
+      pot: 'Pot hiện tại (gồm bet)', callAmt: 'Số tiền Call', outs: 'Số Outs',
+      req: 'Tỷ lệ cần', eq: 'Tỷ lệ thực', sendCalc: 'Lưu kết quả → Nhật ký',
+      nTabs: ['Giải đấu','Tin tức','Tình trạng'],
+      crowd: ['Rảnh','Vừa','Đầy','Đóng'],
+      footer: 'HOLD\'EM LAB chỉ dùng để học xác suất, chiến thuật Texas Hold\'em và thông tin giải đấu công khai.'
+    }
+  };
+
+  let curLang = safeGet('hl_lang', 'ko');
+  if (!I18N[curLang]) curLang = 'ko';
+
+  function applyLang(lang) {
+    if (!I18N[lang]) lang = 'ko';
+    curLang = lang;
+    const t = I18N[lang];
+    $('langSel').value = lang;
+    const sub = document.querySelector('.brand-sub');
+    if (sub) sub.textContent = t.sub;
+    $('lblAcc').textContent = t.acc;
+    $('lblStreak').textContent = t.streak;
+    document.querySelectorAll('.nav-btn').forEach((b, i) => {
+      const sp = b.querySelectorAll('span')[1];
+      if (!sp) return;
+      if (i === 1) {
+        const badge = $('journalBadge');
+        sp.childNodes[0].nodeValue = t.nav[i];
+        if (badge && !sp.contains(badge)) sp.appendChild(badge);
+      } else {
+        sp.textContent = t.nav[i];
+      }
+    });
+    const qBtns = document.querySelectorAll('[data-qmode]');
+    if (qBtns[0]) qBtns[0].textContent = t.qAll;
+    if (qBtns[1]) qBtns[1].innerHTML = `${t.qWrong} (<span id="wrongCount">${wrongSpotIds().length}</span>)`;
+    $('btnNextSpot').textContent = t.next;
+    document.querySelectorAll('#catChips .pill-select').forEach((b, i) => { if (t.cats[i]) b.textContent = t.cats[i]; });
+    const fLabels = document.querySelectorAll('.filter-label');
+    if (fLabels[0]) fLabels[0].textContent = t.fPos;
+    if (fLabels[1]) fLabels[1].textContent = t.fStack;
+    if (fLabels[2]) fLabels[2].textContent = t.fSize;
+    ['fPos','fStack','fSize'].forEach(id => {
+      const opt = $(id) && $(id).options[0];
+      if (opt && opt.value === 'all') opt.textContent = t.all;
+    });
+    $('btnFbNext').textContent = t.nextQ;
+    if (!$('btnFbSave').disabled) $('btnFbSave').textContent = t.saveQ;
+
+    const jTitle = document.querySelector('#view-journal strong');
+    if (jTitle) jTitle.textContent = t.jTitle;
+    $('btnClearForm').textContent = t.jClear;
+    $('btnRandomHand').textContent = t.jRand;
+    const jSubmit = document.querySelector('#handForm button[type="submit"]');
+    if (jSubmit) jSubmit.textContent = t.jSave;
+    document.querySelectorAll('[data-jfilter]').forEach((b, i) => { if (t.jFilters[i]) b.textContent = t.jFilters[i]; });
+
+    document.querySelectorAll('[data-cmode]').forEach((b, i) => { if (t.cTabs[i]) b.textContent = t.cTabs[i]; });
+    const potLbl = document.querySelector('label[for="inPot"]');
+    if (potLbl) potLbl.textContent = t.pot;
+    const callLbl = document.querySelector('label[for="inCall"]');
+    if (callLbl) callLbl.textContent = t.callAmt;
+    const outsLbl = document.querySelector('label[for="inOuts"]');
+    if (outsLbl) outsLbl.textContent = t.outs;
+    const numLbls = document.querySelectorAll('.num-label');
+    if (numLbls[0]) numLbls[0].textContent = t.req;
+    if (numLbls[1]) numLbls[1].textContent = t.eq;
+    $('btnSendCalcToJournal').textContent = t.sendCalc;
+
+    document.querySelectorAll('[data-nmode]').forEach((b, i) => { if (t.nTabs[i]) b.textContent = t.nTabs[i]; });
+    document.querySelectorAll('.crowd-btn').forEach(b => {
+      const idx = ['free','mid','full','closed'].indexOf(b.dataset.status);
+      if (idx >= 0 && t.crowd[idx]) b.textContent = t.crowd[idx];
+    });
+
+    const footer = document.querySelector('footer');
+    if (footer) footer.textContent = t.footer;
+
+    // Refresh quiz action button labels to match current language & spot type
+    if (currentSpot) {
+      const isSizing = currentSpot.cat === 'sizing';
+      const arr = isSizing ? t.sizeActs : t.acts;
+      const enArr = isSizing ? ['CHECK','33% BET','66% BET','125%+ BET'] : ['FOLD','CHECK','CALL','RAISE / BET'];
+      document.querySelectorAll('#qActions .act-btn').forEach((btn, i) => {
+        btn.innerHTML = `${arr[i]}<small>${enArr[i]}</small>`;
+      });
+    }
+  }
+
+  $('langSel').addEventListener('change', e => {
+    const lang = e.target.value;
+    safeSet('hl_lang', lang);
+    applyLang(lang);
+    showToast(`${e.target.options[e.target.selectedIndex].text} 적용!`);
+  });
+
+  renderStats();
+  initPicker();
+  initCalc();
+  initRanks();
+  initNews();
+  updateBadges();
+  renderHands();
+  applyLang(curLang);
+
+  try {
+    const lastTab = sessionStorage.getItem('hl_tab');
+    if (lastTab && ['quiz','journal','calc','news'].includes(lastTab)) switchTab(lastTab);
+    else pickNextSpot();
+  } catch {
+    pickNextSpot();
+  }
+})();
+</script>
+</body>
+</html>
