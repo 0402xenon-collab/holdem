@@ -1383,6 +1383,7 @@ body {
     </div>
   </section>
   <footer style="margin-top:18px;padding:12px 10px 4px;border-top:1px solid var(--panel-border);text-align:center;font-size:11px;color:var(--ink-muted);line-height:1.5;">
+    <div id="visitStats" style="display:none;margin-bottom:8px;font-size:12px;color:var(--ink);font-variant-numeric:tabular-nums;"></div>
     <div style="margin-bottom:8px;">
       <button type="button" class="btn" id="btnOpenPwa" style="min-height:36px;padding:0 14px;font-size:12px;color:var(--gold);border-color:rgba(224,179,84,0.45);">📲 홈 화면에 앱처럼 추가 (PWA 안내)</button>
     </div>
@@ -3145,6 +3146,43 @@ body {
   updateBadges();
   renderHands();
   applyLang(curLang);
+
+  // --- VISITOR COUNTER (Cloudflare Worker + KV, KST daily + total) ---
+  const VISIT_API = 'https://holdem-kr-counter.0402xenon.workers.dev';
+  let lastVisitData = null;
+  function renderVisitStats(d) {
+    if (!d || typeof d.today !== 'number') return;
+    lastVisitData = d;
+    const el = $('visitStats');
+    if (!el) return;
+    const lbl = {
+      ko: ['오늘', '누적', '명'],
+      en: ['Today', 'Total', ''],
+      zhTW: ['今日', '累計', ''],
+      zhCN: ['今日', '累计', ''],
+      ja: ['今日', '累計', '人'],
+      vi: ['Hôm nay', 'Tổng', ''],
+    }[curLang] || ['오늘', '누적', '명'];
+    el.innerHTML = `<span style="display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--panel-border);"><span>👥 ${lbl[0]} <strong style="color:var(--gold);">${d.today.toLocaleString()}${lbl[2]}</strong></span><span style="opacity:0.4;">·</span><span>${lbl[1]} <strong>${d.total.toLocaleString()}${lbl[2]}</strong></span></span>`;
+    el.style.display = 'block';
+  }
+  const origApplyLang = applyLang;
+  applyLang = function(lang) { origApplyLang(lang); if (lastVisitData) renderVisitStats(lastVisitData); };
+  (async function trackVisit() {
+    try {
+      const kstToday = new Date(Date.now() + 32400000).toISOString().slice(0, 10);
+      const last = safeGet('hl_visit_date', '');
+      const isNewDay = last !== kstToday;
+      const res = await fetch(isNewDay ? VISIT_API + '/hit' : VISIT_API + '/', {
+        method: isNewDay ? 'POST' : 'GET',
+        cache: 'no-store',
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (isNewDay && data && data.date) safeSet('hl_visit_date', data.date);
+      renderVisitStats(data);
+    } catch (_) {}
+  })();
 
   try {
     const lastTab = sessionStorage.getItem('hl_tab');
