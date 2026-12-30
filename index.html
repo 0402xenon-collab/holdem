@@ -1299,8 +1299,31 @@ body {
     </div>
   </section>
   <footer style="margin-top:18px;padding:12px 10px 4px;border-top:1px solid var(--panel-border);text-align:center;font-size:11px;color:var(--ink-muted);line-height:1.5;">
-    홀덤랩(HOLD'EM LAB)은 텍사스 홀덤의 확률·전략 학습, 공개 대회 일정 정리 및 커뮤니티 정보 공유를 목적으로 하며,<br>도박·현금 환전·시드권 거래·사설 대회 알선과 무관합니다.
+    <div style="margin-bottom:8px;">
+      <button type="button" class="btn" id="btnOpenPwa" style="min-height:36px;padding:0 14px;font-size:12px;color:var(--gold);border-color:rgba(224,179,84,0.45);">📲 홈 화면에 앱처럼 추가 (PWA 안내)</button>
+    </div>
+    <span id="footerText">홀덤랩(HOLD'EM LAB)은 텍사스 홀덤의 확률·전략 학습, 공개 대회 일정 정리 및 커뮤니티 정보 공유를 목적으로 하며,<br>도박·현금 환전·시드권 거래·사설 대회 알선과 무관합니다.</span>
   </footer>
+</div>
+
+<div class="modal-bg" id="pwaModal">
+  <div class="modal-box" style="max-width:380px;">
+    <h3 class="modal-title" style="color:var(--gold);">📲 홀덤랩을 앱처럼 쓰는 법</h3>
+    <div class="modal-text" style="color:var(--ink);line-height:1.55;">
+      <p style="margin:0 0 10px;"><strong>아이폰 (Safari)</strong><br>
+      1. Safari 하단 <strong>공유 버튼(↑)</strong> 탭<br>
+      2. 아래로 내려 <strong>홈 화면에 추가</strong> 탭<br>
+      3. <strong>웹 앱으로 열기</strong> 켜고 <strong>추가</strong></p>
+      <p style="margin:0 0 10px;"><strong>안드로이드 (Chrome)</strong><br>
+      1. 오른쪽 위 <strong>메뉴(⋮)</strong> 탭<br>
+      2. <strong>홈 화면에 추가</strong> 또는 <strong>앱 설치</strong> 탭</p>
+      <p style="margin:0;font-size:12px;color:var(--ink-muted);">주소창 없이 전체 화면으로 열리며, 업데이트도 자동으로 반영돼요.</p>
+    </div>
+    <div class="btn-row" style="margin-top:14px;">
+      <button type="button" class="btn btn-gold" id="btnPwaInstall" style="display:none;flex:1;">지금 바로 설치</button>
+      <button type="button" class="btn" id="btnPwaClose" style="flex:1;">닫기</button>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -2830,8 +2853,8 @@ body {
       if (idx >= 0 && t.crowd[idx]) b.textContent = t.crowd[idx];
     });
 
-    const footer = document.querySelector('footer');
-    if (footer) footer.textContent = t.footer;
+    const footerText = $('footerText');
+    if (footerText) footerText.textContent = t.footer;
 
     // Refresh quiz action button labels to match current language & spot type
     if (currentSpot) {
@@ -2849,6 +2872,25 @@ body {
     safeSet('hl_lang', lang);
     applyLang(lang);
     showToast(`${e.target.options[e.target.selectedIndex].text} 적용!`);
+  });
+
+  // --- PWA Install Guide & Android auto-prompt ---
+  let deferredInstall = null;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredInstall = e;
+    $('btnPwaInstall').style.display = 'inline-flex';
+  });
+  $('btnOpenPwa').addEventListener('click', () => $('pwaModal').classList.add('show'));
+  $('btnPwaClose').addEventListener('click', () => $('pwaModal').classList.remove('show'));
+  $('pwaModal').addEventListener('click', e => { if (e.target === $('pwaModal')) $('pwaModal').classList.remove('show'); });
+  $('btnPwaInstall').addEventListener('click', async () => {
+    if (!deferredInstall) return;
+    deferredInstall.prompt();
+    try { await deferredInstall.userChoice; } catch {}
+    deferredInstall = null;
+    $('btnPwaInstall').style.display = 'none';
+    $('pwaModal').classList.remove('show');
   });
 
   renderStats();
