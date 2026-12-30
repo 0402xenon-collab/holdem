@@ -51,6 +51,84 @@
   --radius: 16px;
 }
 
+html[data-theme="navy"] {
+  --felt: #0f2c4e;
+  --felt-center: #173d6a;
+  --felt-deep: #091d36;
+  --rail: #061326;
+  --panel: rgba(8, 22, 42, 0.76);
+  --panel-solid: #0c2240;
+  --panel-border: rgba(186, 212, 245, 0.24);
+  --ink-muted: #b6c9e2;
+}
+html[data-theme="burgundy"] {
+  --felt: #4b1424;
+  --felt-center: #631b30;
+  --felt-deep: #320c18;
+  --rail: #210710;
+  --panel: rgba(34, 8, 17, 0.76);
+  --panel-solid: #3d101e;
+  --panel-border: rgba(242, 198, 208, 0.24);
+  --ink-muted: #dfbcc6;
+}
+html[data-theme="obsidian"] {
+  --felt: #191d22;
+  --felt-center: #242931;
+  --felt-deep: #101317;
+  --rail: #090b0d;
+  --panel: rgba(16, 19, 23, 0.8);
+  --panel-solid: #1e2228;
+  --panel-border: rgba(224, 179, 84, 0.24);
+  --ink-muted: #b7bec9;
+}
+
+.theme-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 13px;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.theme-btn:active { transform: scale(0.92); }
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.theme-opt {
+  appearance: none;
+  border: 1.5px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 12px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255,255,255,0.04);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.theme-opt.active { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+.theme-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255,255,255,0.5);
+  flex-shrink: 0;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --felt: #0a3528;
@@ -959,6 +1037,7 @@ body {
       <span class="brand-sub">홀덤랩</span>
     </div>
     <div class="score-pills">
+      <button type="button" class="theme-btn" id="btnOpenTheme" aria-label="배경색 설정" title="배경색 설정">🎨</button>
       <select class="lang-sel" id="langSel" aria-label="Language">
         <option value="ko">KO</option>
         <option value="en">EN</option>
@@ -1304,6 +1383,25 @@ body {
     </div>
     <span id="footerText">홀덤랩(HOLD'EM LAB)은 텍사스 홀덤의 확률·전략 학습, 공개 대회 일정 정리 및 커뮤니티 정보 공유를 목적으로 하며,<br>도박·현금 환전·시드권 거래·사설 대회 알선과 무관합니다.</span>
   </footer>
+</div>
+
+<div class="modal-bg" id="themeModal">
+  <div class="modal-box" style="max-width:360px;">
+    <h3 class="modal-title" style="color:var(--gold);">🎨 테이블 배경색 설정</h3>
+    <div class="theme-grid" id="themeGrid">
+      <button type="button" class="theme-opt" data-theme-pick="emerald"><span class="theme-swatch" style="background:#0e4a38;"></span>에메랄드</button>
+      <button type="button" class="theme-opt" data-theme-pick="navy"><span class="theme-swatch" style="background:#0f2c4e;"></span>네이비</button>
+      <button type="button" class="theme-opt" data-theme-pick="burgundy"><span class="theme-swatch" style="background:#4b1424;"></span>버건디</button>
+      <button type="button" class="theme-opt" data-theme-pick="obsidian"><span class="theme-swatch" style="background:#191d22;"></span>블랙</button>
+    </div>
+    <div style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid var(--panel-border);">
+      <label for="customFeltColor" style="font-size:13px;font-weight:700;">직접 색 고르기</label>
+      <input type="color" id="customFeltColor" value="#0e4a38" style="width:42px;height:32px;border:none;background:none;cursor:pointer;padding:0;">
+    </div>
+    <div class="btn-row" style="margin-top:14px;">
+      <button type="button" class="btn" id="btnThemeClose" style="flex:1;">닫기</button>
+    </div>
+  </div>
 </div>
 
 <div class="modal-bg" id="pwaModal">
@@ -2872,6 +2970,56 @@ body {
     safeSet('hl_lang', lang);
     applyLang(lang);
     showToast(`${e.target.options[e.target.selectedIndex].text} 적용!`);
+  });
+
+  // --- Theme / Background Color Settings ---
+  function shadeHex(hex, factor) {
+    const h = hex.replace('#', '');
+    const num = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+    const clamp = v => Math.max(0, Math.min(255, Math.round(v)));
+    const r = clamp(((num >> 16) & 255) * factor);
+    const g = clamp(((num >> 8) & 255) * factor);
+    const b = clamp((num & 255) * factor);
+    return `#${[r, g, b].map(x => x.toString(16).padStart(2, '0')).join('')}`;
+  }
+  function applyTheme(t, customHex) {
+    const root = document.documentElement;
+    if (t === 'custom' && customHex && /^#[0-9a-fA-F]{6}$/.test(customHex)) {
+      root.setAttribute('data-theme', 'custom');
+      root.style.setProperty('--felt', customHex);
+      root.style.setProperty('--felt-center', shadeHex(customHex, 1.25));
+      root.style.setProperty('--felt-deep', shadeHex(customHex, 0.7));
+      root.style.setProperty('--rail', shadeHex(customHex, 0.45));
+      root.style.setProperty('--panel-solid', shadeHex(customHex, 0.75));
+      root.style.setProperty('--panel', `color-mix(in srgb, ${shadeHex(customHex, 0.55)} 78%, transparent)`);
+      $('customFeltColor').value = customHex;
+    } else {
+      ['--felt','--felt-center','--felt-deep','--rail','--panel-solid','--panel'].forEach(k => root.style.removeProperty(k));
+      root.setAttribute('data-theme', t || 'emerald');
+    }
+    document.querySelectorAll('[data-theme-pick]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.themePick === t);
+    });
+  }
+  const savedTheme = safeGet('hl_theme', 'emerald');
+  const savedCustom = safeGet('hl_theme_custom', '');
+  applyTheme(savedTheme, savedCustom);
+  $('btnOpenTheme').addEventListener('click', () => $('themeModal').classList.add('show'));
+  $('btnThemeClose').addEventListener('click', () => $('themeModal').classList.remove('show'));
+  $('themeModal').addEventListener('click', e => { if (e.target === $('themeModal')) $('themeModal').classList.remove('show'); });
+  document.querySelectorAll('[data-theme-pick]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const t = btn.dataset.themePick;
+      safeSet('hl_theme', t);
+      applyTheme(t, '');
+      showToast(`${btn.textContent.trim()} 테마 적용!`);
+    });
+  });
+  $('customFeltColor').addEventListener('input', e => {
+    const hex = e.target.value;
+    safeSet('hl_theme', 'custom');
+    safeSet('hl_theme_custom', hex);
+    applyTheme('custom', hex);
   });
 
   // --- PWA Install Guide & Android auto-prompt ---
