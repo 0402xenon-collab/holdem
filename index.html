@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0e4a38">
 <link rel="manifest" href="manifest.json">
-<title>홀덤랩</title>
+<title>HoldemSnap</title>
 <style>
 /*
  * Visual concept (own-look):
@@ -1033,8 +1033,8 @@ body {
 <div class="app">
   <header class="topbar">
     <div class="brand">
-      <span class="brand-name">HOLD'EM LAB</span>
-      <span class="brand-sub">홀덤랩</span>
+      <span class="brand-name">HOLDEM SNAP</span>
+      <span class="brand-sub">홀덤스냅</span>
     </div>
     <div class="score-pills">
       <button type="button" class="theme-btn" id="btnOpenTheme" aria-label="배경색 설정" title="배경색 설정">🎨</button>
@@ -1379,7 +1379,7 @@ body {
     </div>
 
     <div class="prompt-foot">
-      <a class="prompt-link" href="prompt:홀덤랩 대회·뉴스 목록을 최신 정보로 업데이트해 줘">대회·뉴스 최신 정보로 새로고침 요청하기</a>
+      <a class="prompt-link" href="prompt:홀덤스냅 대회·뉴스 목록을 최신 정보로 업데이트해 줘">대회·뉴스 최신 정보로 새로고침 요청하기</a>
     </div>
   </section>
   <footer style="margin-top:18px;padding:12px 10px 4px;border-top:1px solid var(--panel-border);text-align:center;font-size:11px;color:var(--ink-muted);line-height:1.5;">
@@ -1387,7 +1387,7 @@ body {
     <div style="margin-bottom:8px;">
       <button type="button" class="btn" id="btnOpenPwa" style="min-height:36px;padding:0 14px;font-size:12px;color:var(--gold);border-color:rgba(224,179,84,0.45);">📲 홈 화면에 앱처럼 추가 (PWA 안내)</button>
     </div>
-    <span id="footerText">홀덤랩(HOLD'EM LAB)은 텍사스 홀덤의 확률·전략 학습, 공개 대회 일정 정리 및 커뮤니티 정보 공유를 목적으로 하며,<br>도박·현금 환전·시드권 거래·사설 대회 알선과 무관합니다.</span>
+    <span id="footerText">홀덤스냅(HOLDEM SNAP)은 텍사스 홀덤의 확률·전략 학습, 공개 대회 일정 정리 및 커뮤니티 정보 공유를 목적으로 하며,<br>도박·현금 환전·시드권 거래·사설 대회 알선과 무관합니다.</span>
   </footer>
 </div>
 
@@ -1412,7 +1412,7 @@ body {
 
 <div class="modal-bg" id="pwaModal">
   <div class="modal-box" style="max-width:380px;">
-    <h3 class="modal-title" style="color:var(--gold);">📲 홀덤랩을 앱처럼 쓰는 법</h3>
+    <h3 class="modal-title" style="color:var(--gold);">📲 홀덤스냅을 앱처럼 쓰는 법</h3>
     <div class="modal-text" style="color:var(--ink);line-height:1.55;">
       <p style="margin:0 0 10px;"><strong>아이폰 (Safari)</strong><br>
       1. Safari 하단 <strong>공유 버튼(↑)</strong> 탭<br>
@@ -2842,7 +2842,7 @@ body {
 
   const I18N = {
     ko: {
-      sub: '홀덤랩', acc: '정답률', streak: '연속',
+      sub: '홀덤스냅', acc: '정답률', streak: '연속',
       nav: ['퀴즈','기록장','오즈·족보','대회·펍'],
       qAll: '전체 퀴즈', qWrong: '오답 복기', next: '다음 핸드 ↻',
       cats: ['전체 유형','프리플랍','플랍·턴·리버','벳사이징','토너 ICM'],
@@ -2857,10 +2857,10 @@ body {
       req: '필요 승률 (팟오즈)', eq: '내 실제 승률', sendCalc: '계산 결과 → 핸드 기록장에 저장',
       nTabs: ['대회 일정','뉴스','펍 현황판'],
       crowd: ['여유','보통','만석','마감'],
-      footer: '홀덤랩(HOLD\'EM LAB)은 텍사스 홀덤의 확률·전략 학습, 공개 대회 일정 정리 및 커뮤니티 정보 공유를 목적으로 하며, 도박·현금 환전·시드권 거래·사설 대회 알선과 무관합니다.'
+      footer: '홀덤스냅(HOLDEM SNAP)은 텍사스 홀덤의 확률·전략 학습, 공개 대회 일정 정리 및 커뮤니티 정보 공유를 목적으로 하며, 도박·현금 환전·시드권 거래·사설 대회 알선과 무관합니다.'
     },
     en: {
-      sub: 'Trainer', acc: 'Acc', streak: 'Streak',
+      sub: 'HoldemSnap', acc: 'Acc', streak: 'Streak',
       nav: ['Quiz','Journal','Odds·Hand','Events'],
       qAll: 'All Quiz', qWrong: 'Review', next: 'Next ↻',
       cats: ['All','Preflop','Flop·Turn·River','Bet Size','ICM'],
@@ -2875,10 +2875,10 @@ body {
       req: 'Required Equity', eq: 'Actual Equity', sendCalc: 'Send Result → Hand Journal',
       nTabs: ['Tournaments','News','Pub Crowd'],
       crowd: ['Open','Normal','Full','Closed'],
-      footer: 'HOLD\'EM LAB is for Texas Hold\'em probability/strategy study, public schedule info, and community notes only. No gambling, cash-out, or seat brokerage.'
+      footer: 'HoldemSnap is for Texas Hold\'em probability/strategy study, public schedule info, and community notes only. No gambling, cash-out, or seat brokerage.'
     },
     'zh-TW': {
-      sub: '德州實驗室', acc: '勝率', streak: '連勝',
+      sub: 'HoldemSnap', acc: '勝率', streak: '連勝',
       nav: ['測驗','紀錄','賠率·牌型','賽事'],
       qAll: '全部題庫', qWrong: '錯題複習', next: '下一手 ↻',
       cats: ['全部','翻前','翻/轉/河牌','下注尺度','ICM'],
@@ -2893,10 +2893,10 @@ body {
       req: '所需勝率', eq: '實際勝率', sendCalc: '儲存計算結果 → 手牌紀錄',
       nTabs: ['賽事行程','新聞','協會即時'],
       crowd: ['空閒','適中','客滿','結束'],
-      footer: 'HOLD\'EM LAB 僅供德州撲克機率策略學習、公開賽事資訊與交流使用，無任何賭博、兌換或仲介行為。'
+      footer: 'HoldemSnap 僅供德州撲克機率策略學習、公開賽事資訊與交流使用，無任何賭博、兌換或仲介行為。'
     },
     'zh-CN': {
-      sub: '德州实验室', acc: '胜率', streak: '连胜',
+      sub: 'HoldemSnap', acc: '胜率', streak: '连胜',
       nav: ['测验','记录','赔率·牌型','赛事'],
       qAll: '全部题库', qWrong: '错题复习', next: '下一手 ↻',
       cats: ['全部','翻前','翻/转/河牌','下注尺度','ICM'],
@@ -2911,10 +2911,10 @@ body {
       req: '所需胜率', eq: '实际胜率', sendCalc: '保存计算结果 → 手牌记录',
       nTabs: ['赛事日程','资讯','俱乐部'],
       crowd: ['宽松','适中','满员','打烊'],
-      footer: 'HOLD\'EM LAB 仅供德州扑克概率策略学习与公开赛事资讯整理，不涉及任何赌博或资金兑换。'
+      footer: 'HoldemSnap 仅供德州扑克概率策略学习与公开赛事资讯整理，不涉及任何赌博或资金兑换。'
     },
     ja: {
-      sub: 'ホールデムラボ', acc: '正解率', streak: '連続',
+      sub: 'ホールデムスナップ', acc: '正解率', streak: '連続',
       nav: ['クイズ','記録','オッズ·役','大会'],
       qAll: '全クイズ', qWrong: '復習', next: '次の手 ↻',
       cats: ['すべて','プリフロ','フロ/タン/リバ','ベット額','ICM'],
@@ -2929,10 +2929,10 @@ body {
       req: '必要勝率', eq: '実際勝率', sendCalc: '計算結果 → ハンド記録へ',
       nTabs: ['大会日程','ニュース','店舗状況'],
       crowd: ['空き','普通','満席','終了'],
-      footer: 'HOLD\'EM LABはポーカーの確率・戦略学習および公開大会情報の整理のみを目的としています。'
+      footer: 'ホールデムスナップはポーカーの確率・戦略学習および公開大会情報の整理のみを目的としています。'
     },
     vi: {
-      sub: 'Hold\'em Lab', acc: 'Tỷ lệ', streak: 'Chuỗi',
+      sub: 'HoldemSnap', acc: 'Tỷ lệ', streak: 'Chuỗi',
       nav: ['Quiz','Nhật ký','Odds·Bài','Giải đấu'],
       qAll: 'Tất cả', qWrong: 'Ôn sai', next: 'Ván sau ↻',
       cats: ['Tất cả','Preflop','Flop·Turn·River','Cỡ bet','ICM'],
@@ -2947,7 +2947,7 @@ body {
       req: 'Tỷ lệ cần', eq: 'Tỷ lệ thực', sendCalc: 'Lưu kết quả → Nhật ký',
       nTabs: ['Giải đấu','Tin tức','Tình trạng'],
       crowd: ['Rảnh','Vừa','Đầy','Đóng'],
-      footer: 'HOLD\'EM LAB chỉ dùng để học xác suất, chiến thuật Texas Hold\'em và thông tin giải đấu công khai.'
+      footer: 'HoldemSnap chỉ dùng để học xác suất, chiến thuật Texas Hold\'em và thông tin giải đấu công khai.'
     }
   };
 

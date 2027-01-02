@@ -1,6 +1,6 @@
-# 홀덤랩 (HOLD'EM LAB)
+# 홀덤스냅 (HoldemSnap)
 
-텍사스 홀덤의 확률과 전략을 공부하는 정적 웹 앱입니다.
+홀덤스냅(HoldemSnap / ホールデムスナップ)은 텍사스 홀덤의 확률과 전략을 공부하는 정적 웹 앱입니다.
 
 - 프리플랍·플랍·ICM 퀴즈
 - 핸드 기록장(핸드 노트)
@@ -10,8 +10,8 @@
 
 ## 바로가기
 
-- 앱: https://0402xenon-collab.github.io/holdem-lab/
-- 개인정보처리방침·면책 고지: https://0402xenon-collab.github.io/holdem-lab/privacy.html
+- 앱: https://holdemsnap.pages.dev
+- 개인정보처리방침·면책 고지: https://holdemsnap.pages.dev/privacy.html
 
 ## 구성 파일
 
@@ -34,4 +34,4 @@
 
 ## 면책 고지
 
-홀덤랩은 텍사스 홀덤의 확률·전략 학습과 공개 대회 정보 공유를 목적으로 하며, 도박·현금 환전·시드권 거래·사설 대회 알선과 무관합니다.
+홀덤스냅은 텍사스 홀덤의 확률·전략 학습과 공개 대회 정보 공유를 목적으로 하며, 도박·현금 환전·시드권 거래·사설 대회 알선과 무관합니다.

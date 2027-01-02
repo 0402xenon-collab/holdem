@@ -1,7 +1,7 @@
 {
-  "name": "홀덤랩 (HOLD'EM LAB)",
-  "short_name": "홀덤랩",
-  "description": "텍사스 홀덤 프리플랍·플랍·ICM 퀴즈, 핸드 기록장, 팟오즈 계산기, 기본 족보, 국내 대회·뉴스",
+  "name": "홀덤스냅 (HoldemSnap)",
+  "short_name": "홀덤스냅",
+  "description": "홀덤스냅(HoldemSnap) — 텍사스 홀덤 프리플랍·플랍·ICM 퀴즈, 핸드 기록장, 팟오즈 계산기, 기본 족보, 국내 대회·뉴스",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0e4a38",
