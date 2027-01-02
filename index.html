@@ -3093,6 +3093,9 @@ body {
     if (currentSpot) {
       applyActionButtons();
       $('qCatTag').textContent = t.catTags[currentSpot.cat] || t.catTags.preflop;
+      $('qPos').textContent = currentSpot.pos;
+      $('qStack').textContent = currentSpot.stack;
+      $('qGame').textContent = gameDisp(currentSpot.game);
       $('qSit').textContent = spotSit(currentSpot);
       const ex = $('qExtra');
       if (currentSpot.extra) { ex.textContent = spotExtra(currentSpot); ex.style.display = 'block'; }
